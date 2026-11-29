@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 <!-- `bun run version-packages` adds each release's section from its changesets; edit it in the Version Packages PR. -->
 
+## [0.27.3] — 2026-11-29
+
+Sync subscription providers with opencodex v2.100.6-148 (`5c350d013`, no provider or OAuth commits) and oh-my-pi 19.3.0 (`828ffec8b1`).
+
+ChatGPT subscription: the presented Codex client version is 0.172.0 (the backend gates which models it serves on it) and the user agent follows omp 19.3.0 (`omp/19.3.0`); the request body, OAuth and usage rules are unchanged.
+
+Claude subscription, Antigravity and Kiro: no wire change. The four OAuth flows were re-verified and needed no change.
+
 ## [0.27.2] — 2026-11-26
 
 Bump hono, @hono/node-server, @tanstack/react-query, lucide-react, recharts and vite-plus (1.7.0, with vite-plus-core 8.3.8000).
