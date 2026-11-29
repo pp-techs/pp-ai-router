@@ -899,7 +899,7 @@ describe("adapter", () => {
       authorization: `Bearer ${accessToken()}`,
       "chatgpt-account-id": ACCOUNT,
       originator: "omp",
-      version: "0.169.0",
+      version: "0.172.0",
       "user-agent": USER_AGENT,
       accept: "text/event-stream",
       "content-type": "application/json",
@@ -910,7 +910,7 @@ describe("adapter", () => {
     // The legacy session pair is gone (omp 19.1.0): `session-id` alone carries the cache affinity.
     expect(sent.headers.session_id).toBeUndefined();
     expect(sent.headers.conversation_id).toBeUndefined();
-    expect(USER_AGENT).toBe("omp/19.2.1");
+    expect(USER_AGENT).toBe("omp/19.3.0");
     // codex-rs (and omp since 18.17) sends `OpenAI-Beta` only on the WebSocket handshake: HTTP carries none.
     expect(sent.headers["openai-beta"]).toBeUndefined();
     expect(sent.headers["thread-id"]).toMatch(UUID);
