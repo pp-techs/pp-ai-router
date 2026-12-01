@@ -1028,6 +1028,26 @@ describe("POST /v1/messages -> openai-compat upstream", () => {
       },
     });
 
+  it("keeps a mid-conversation system message in place instead of refusing its role", async () => {
+    const { up, h, key } = await acme(openAiReply);
+    const res = await messages(h, key, {
+      model: "acme/gpt-x",
+      system: "Be brief.",
+      messages: [
+        { role: "user", content: "hi" },
+        { role: "system", content: [{ type: "text", text: "Plan mode is on." }] },
+        { role: "user", content: "go" },
+      ],
+    });
+    expect(res.status).toBe(200);
+    expect((up.calls[0]!.body as { messages: unknown[] }).messages).toEqual([
+      { role: "system", content: "Be brief." },
+      { role: "user", content: "hi" },
+      { role: "system", content: "Plan mode is on." },
+      { role: "user", content: "go" },
+    ]);
+  });
+
   it("translates the request, the response and a tool-call round trip, and accounts the call", async () => {
     const { up, h, key } = await acme(openAiReply);
     const tool = {

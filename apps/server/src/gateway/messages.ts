@@ -158,21 +158,25 @@ function toTools(tools: unknown[]): Json[] {
   });
 }
 
+/** A system prompt (string or text blocks) as canonical system messages; none when it is empty. */
+function systemMessages(content: unknown): Json[] {
+  if (typeof content === "string") return content ? [{ role: "system", content }] : [];
+  if (!Array.isArray(content)) return [];
+  const parts = content
+    .filter(isRecord)
+    .map(textPart)
+    .filter((p) => p.text !== "");
+  return parts.length > 0 ? [{ role: "system", content: collapse(parts) }] : [];
+}
+
 function toChatRequest(a: MessagesRequest): ChatBody {
-  const messages: Json[] = [];
-  if (typeof a.system === "string" && a.system) {
-    messages.push({ role: "system", content: a.system });
-  } else if (Array.isArray(a.system)) {
-    const parts = a.system
-      .filter(isRecord)
-      .map(textPart)
-      .filter((p) => p.text !== "");
-    if (parts.length > 0) messages.push({ role: "system", content: collapse(parts) });
-  }
+  const messages: Json[] = [...systemMessages(a.system)];
   for (const message of a.messages) {
     if (!isRecord(message)) throw invalid("messages entries must be objects.");
     if (message.role === "user") messages.push(...userMessages(message.content));
     else if (message.role === "assistant") messages.push(assistantMessage(message.content));
+    // Mid-conversation system messages (Claude Code sends them in `messages`, in place).
+    else if (message.role === "system") messages.push(...systemMessages(message.content));
     else throw invalid(`Unsupported message role "${String(message.role)}".`);
   }
 
