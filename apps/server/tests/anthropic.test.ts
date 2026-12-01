@@ -1028,6 +1028,26 @@ describe("POST /v1/messages -> openai-compat upstream", () => {
       },
     });
 
+  it("does not send Anthropic-only thinking types to an OpenAI-style upstream, keeping the effort", async () => {
+    const { up, h, key } = await acme(openAiReply);
+    for (const type of ["adaptive", "between_tools"]) {
+      const res = await messages(h, key, {
+        model: "acme/gpt-x",
+        thinking: { type },
+        output_config: { effort: "high" },
+      });
+      expect(res.status).toBe(200);
+      const sent = up.calls.at(-1)!.body as Record<string, unknown>;
+      expect(sent).not.toHaveProperty("thinking");
+      expect(sent.reasoning_effort).toBe("high");
+    }
+    // A type the upstream may know is still passed along.
+    await messages(h, key, { model: "acme/gpt-x", thinking: { type: "disabled" } });
+    expect((up.calls.at(-1)!.body as Record<string, unknown>).thinking).toEqual({
+      type: "disabled",
+    });
+  });
+
   it("routes a pp-claude- id to its provider/model and echoes the id the client sent", async () => {
     const { up, h, key } = await acme(openAiReply);
     const id = "pp-claude-acme--org~sgpt-x";
