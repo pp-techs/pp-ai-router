@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 <!-- `bun run version-packages` adds each release's section from its changesets; edit it in the Version Packages PR. -->
 
+## [0.28.1] — 2026-12-01
+
+`POST /v1/messages` to an OpenAI-compatible upstream: the Anthropic-only `thinking` types `adaptive` and `between_tools` (Claude Code sends `adaptive`) are no longer forwarded, so the upstream stops answering `400 invalid value adaptive`. The effort still reaches it as `reasoning_effort`; other `thinking` values are passed along as before.
+
 ## [0.28.0] — 2026-12-01
 
 Claude Code model ids for every provider. `GET /v1/models` with an `anthropic-version` header (the Anthropic SDK, Claude Code's model discovery) answers in Anthropic's shape and offers each `provider/model` as `pp-claude-<provider>--<model>` (`/` in the model is written `~s`, `~` is `~t`), the spelling the `/model` picker keeps and Claude Code does not mistake for one of its own models. `POST /v1/messages` accepts those ids (and a trailing `[1m]`), routes them as `provider/model`, and answers with the id the client sent. Without the header, `/v1/models` is unchanged.
