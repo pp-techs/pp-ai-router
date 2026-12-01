@@ -10,6 +10,7 @@ import * as z from "zod";
 import { HttpError } from "../errors.ts";
 import { isRecord, str } from "../providers/anthropic/json.ts";
 import { effortFromBudget } from "../providers/anthropic/request.ts";
+import { resolveClaudeModel } from "./claude-models.ts";
 import { parseSse } from "../providers/chunks.ts";
 import type { ChatBody, Pipeline } from "./chat.ts";
 import { parseOpenAiUsage } from "./usage.ts";
@@ -180,7 +181,7 @@ function toChatRequest(a: MessagesRequest): ChatBody {
     else throw invalid(`Unsupported message role "${String(message.role)}".`);
   }
 
-  const out: ChatBody = { model: a.model, messages, max_tokens: a.max_tokens };
+  const out: ChatBody = { model: resolveClaudeModel(a.model), messages, max_tokens: a.max_tokens };
   if (a.stream !== undefined) out.stream = a.stream;
   for (const field of ["temperature", "top_p", "top_k"]) {
     if (typeof a[field] === "number") out[field] = a[field];
@@ -535,7 +536,7 @@ export function createMessagesHandler(pipeline: Pipeline) {
         headers.set("content-type", "text/event-stream");
         headers.set("cache-control", "no-cache");
         headers.set("x-accel-buffering", "no");
-        return new Response(ReadableStream.from(anthropicEvents(res.body, request.model)), {
+        return new Response(ReadableStream.from(anthropicEvents(res.body, parsed.data.model)), {
           headers,
         });
       }
@@ -545,7 +546,7 @@ export function createMessagesHandler(pipeline: Pipeline) {
       } catch {
         throw new HttpError(502, "upstream_error", "Upstream returned an invalid response.");
       }
-      return Response.json(toMessage(completion, request.model), { headers });
+      return Response.json(toMessage(completion, parsed.data.model), { headers });
     } catch (error) {
       return errorResponse(error, pipeline);
     }

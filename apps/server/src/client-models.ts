@@ -1,6 +1,7 @@
 import type { ModelCatalog } from "./models.ts";
 import type { PricingStore } from "./pricing/store.ts";
 import type { ModelInfo } from "./providers/adapter.ts";
+import { claudeModelId } from "./gateway/claude-models.ts";
 import type { Registry } from "./registry.ts";
 
 /** Who owns the aliases in the listing. */
@@ -91,6 +92,45 @@ export function listClientModels(
     if (at >= 0) out[at] = item;
     else out.push(item);
     seen.add(id);
+  }
+  return out;
+}
+
+/**
+ * The same models as Anthropic's `GET /v1/models` entries (`type`, `id`, `display_name`, `created_at`), for Claude
+ * Code's model discovery. Each `provider/model` is offered under its `pp-claude-` id (the only spelling the
+ * `/model` picker keeps) and labelled with its provider; a model whose provider cannot be spelled that way, and
+ * every alias, keeps its own id. `allowed` is asked about the id the router itself would route.
+ */
+export function listClaudeModels(
+  deps: { registry: Registry; models: ModelCatalog },
+  allowed: (id: string) => boolean,
+): Record<string, unknown>[] {
+  const { registry, models } = deps;
+  const out: Record<string, unknown>[] = [];
+  const row = (id: string, label: string, created?: number) => ({
+    type: "model",
+    id,
+    display_name: label,
+    ...(created ? { created_at: new Date(created * 1000).toISOString() } : {}),
+  });
+
+  for (const id of registry.aliasNames()) {
+    if (registry.isDisabled(id) || !allowed(id)) continue;
+    const target = registry.resolve(id)[0];
+    const info = target && models.describe(target.provider, target.model);
+    out.push(row(id, info?.name ?? id, info?.created));
+  }
+  for (const { provider, model } of models.all()) {
+    const route = `${provider}/${model.id}`;
+    if (!allowed(route)) continue;
+    out.push(
+      row(
+        claudeModelId(provider, model.id) ?? route,
+        `${model.name ?? model.id} (${provider})`,
+        model.created,
+      ),
+    );
   }
   return out;
 }

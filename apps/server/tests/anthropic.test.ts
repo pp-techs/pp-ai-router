@@ -1028,6 +1028,20 @@ describe("POST /v1/messages -> openai-compat upstream", () => {
       },
     });
 
+  it("routes a pp-claude- id to its provider/model and echoes the id the client sent", async () => {
+    const { up, h, key } = await acme(openAiReply);
+    const id = "pp-claude-acme--org~sgpt-x";
+    const res = await messages(h, key, { model: id });
+    expect(res.status).toBe(200);
+    expect(up.calls[0]!.body).toMatchObject({ model: "org/gpt-x" });
+    expect(await readJson(res)).toMatchObject({ model: id });
+
+    // The key's model allow-list and the usage rows see the routed name, like any other request.
+    const narrow = await h.newKey({ allowed_models: ["acme/org/*"] });
+    expect((await messages(h, narrow, { model: id })).status).toBe(200);
+    expect((await messages(h, narrow, { model: "pp-claude-acme--other" })).status).toBe(403);
+  });
+
   it("keeps a mid-conversation system message in place instead of refusing its role", async () => {
     const { up, h, key } = await acme(openAiReply);
     const res = await messages(h, key, {

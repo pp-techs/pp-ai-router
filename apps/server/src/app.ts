@@ -19,7 +19,7 @@ import { QuotaService } from "./quota/service.ts";
 import { RecentUsage } from "./pool/recent-usage.ts";
 import { PricingStore } from "./pricing/store.ts";
 import { ADAPTERS, type ProviderAdapter } from "./providers/adapter.ts";
-import { listClientModels } from "./client-models.ts";
+import { listClaudeModels, listClientModels } from "./client-models.ts";
 import { ModelMetadataStore } from "./model-metadata.ts";
 import { ModelTester } from "./model-tests.ts";
 import { ModelCatalog } from "./models.ts";
@@ -141,6 +141,16 @@ export function createServices(config: AppConfig, options: ServiceOptions = {}):
         },
         401,
       );
+    if (c.req.header("anthropic-version")) {
+      // The Anthropic SDK (Claude Code's model discovery) always sends this header.
+      const data = listClaudeModels({ registry, models }, (id) => isModelAllowed(key, id));
+      return c.json({
+        data,
+        has_more: false,
+        first_id: data[0]?.id ?? null,
+        last_id: data.at(-1)?.id ?? null,
+      });
+    }
     const verbose = ["1", "true"].includes(c.req.query("verbose") ?? "");
     const data = listClientModels(
       { registry, models, pricing },
