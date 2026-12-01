@@ -1,6 +1,6 @@
 {
   "name": "pp-ai-router",
-  "version": "0.27.3",
+  "version": "0.27.4",
   "private": true,
   "workspaces": [
     "packages/*",
@@ -35,6 +35,6 @@
   },
   "catalog": {
     "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8000",
-    "vite-plus": "1.7.0"
+    "vite-plus": "1.8.0"
   }
 }
