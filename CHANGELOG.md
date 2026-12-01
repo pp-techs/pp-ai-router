@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 <!-- `bun run version-packages` adds each release's section from its changesets; edit it in the Version Packages PR. -->
 
+## [0.27.4] — 2026-12-01
+
+`POST /v1/messages`: a `system` role message inside `messages` (Claude Code sends them mid-conversation) is accepted and kept in place as a canonical system message, instead of failing with `400 Unsupported message role "system"`.
+
+Sync subscription providers with opencodex v2.100.12 (`740109d34`, no provider or OAuth commits for the ported adapters) and oh-my-pi 19.4.0 (`b28a3d938d`).
+
+ChatGPT subscription: the user agent follows omp 19.4.0 (`omp/19.4.0`); the Codex client version (0.172.0), the request body, OAuth, usage rules and model list are unchanged.
+
+Claude subscription, Antigravity and Kiro: no wire change. The four OAuth flows were re-verified and needed no change.
+
 ## [0.27.3] — 2026-11-29
 
 Sync subscription providers with opencodex v2.100.6-148 (`5c350d013`, no provider or OAuth commits) and oh-my-pi 19.3.0 (`828ffec8b1`).
