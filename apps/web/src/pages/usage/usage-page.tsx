@@ -1,8 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/api/client";
 import { qk } from "@/api/queries";
-import type { UsageQuery } from "@/api/types";
-import { useState } from "react";
 import { OptionSelect } from "@/components/option-select";
 import { PageHeader } from "@/components/page";
 import { RANGE_KEYS, RANGES, type RangeKey } from "@/lib/timeline";
@@ -11,12 +9,12 @@ import { UsageChart } from "./usage-chart";
 import { UsageFilterBar } from "./usage-filters";
 import { UsageLedgerCard } from "./ledger-card";
 import { UsageSummaryCard } from "./summary-card";
+import { useUsageSearch } from "./use-usage-search";
 
 export function UsagePage() {
   const keys = useQuery({ queryKey: qk.keys, queryFn: api.keys });
   const providers = useQuery({ queryKey: qk.providers, queryFn: api.providers });
-  const [range, setRange] = useState<RangeKey>("24h");
-  const [query, setQuery] = useState<UsageQuery>({});
+  const { range, query, setRange, setQuery } = useUsageSearch();
 
   return (
     <>

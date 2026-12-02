@@ -5,7 +5,12 @@ import { FormField } from "@/components/form-field";
 import { OptionSelect } from "@/components/option-select";
 import { Panel } from "@/components/page";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from "@/components/ui/input-group";
 import { useUsageSource } from "./usage-source";
 
 const STATUS_OPTIONS = [
@@ -125,15 +130,13 @@ export function UsageFilterBar({
             options={PRICE_OPTIONS}
           />
         </FormField>
-        <FormField
-          label="Model"
-          className="w-auto min-w-56"
-          hint={groups.includes("provider") ? "Requested or upstream name." : "Requested name."}
-        >
-          <div className="flex gap-2">
-            <Input
+        <FormField label="Model" className="w-auto min-w-72">
+          <InputGroup>
+            <InputGroupInput
               aria-label="Model search"
-              placeholder="Search models…"
+              placeholder={
+                groups.includes("provider") ? "Requested or upstream name…" : "Requested name…"
+              }
               value={model}
               onChange={(e) => setModel(e.target.value)}
               onKeyDown={(e) => {
@@ -142,11 +145,13 @@ export function UsageFilterBar({
                 applyModel();
               }}
             />
-            <Button type="button" variant="outline" size="icon-sm" onClick={applyModel}>
-              <SearchIcon aria-hidden />
-              <span className="sr-only">Apply model search</span>
-            </Button>
-          </div>
+            <InputGroupAddon align="inline-end">
+              <InputGroupButton size="icon-xs" onClick={applyModel}>
+                <SearchIcon aria-hidden />
+                <span className="sr-only">Apply model search</span>
+              </InputGroupButton>
+            </InputGroupAddon>
+          </InputGroup>
         </FormField>
       </div>
     </Panel>
