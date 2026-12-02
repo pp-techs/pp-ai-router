@@ -2,7 +2,6 @@ import { useQuery } from "@tanstack/react-query";
 import { ChartColumnIcon } from "lucide-react";
 import { useState } from "react";
 import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from "recharts";
-import { api } from "@/api/client";
 import { qk } from "@/api/queries";
 import type { UsageBucket, UsageQuery } from "@/api/types";
 import { Panel } from "@/components/page";
@@ -16,6 +15,7 @@ import {
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { formatDateTime, formatInt, formatUsd } from "@/lib/format";
 import { fillBuckets, RANGES, type RangeKey } from "@/lib/timeline";
+import { useUsageSource } from "./usage-source";
 
 type MetricKey = "requests" | "failed" | "tokens" | "cost";
 
@@ -45,13 +45,14 @@ const day = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" 
 export function UsageChart({ range, query = {} }: { range: RangeKey; query?: UsageQuery }) {
   const [metric, setMetric] = useState<MetricKey>("requests");
   const { ms, bucketMs } = RANGES[range];
+  const source = useUsageSource();
 
   const timeline = useQuery({
-    queryKey: qk.usageTimeline(range, query),
+    queryKey: [...source.keyPrefix, ...qk.usageTimeline(range, query)],
     queryFn: async () => {
       const until = Date.now();
       const since = ms === null ? 0 : until - ms;
-      const { data } = await api.usageTimeline(since, bucketMs, query);
+      const { data } = await source.timeline(since, bucketMs, query);
       return fillBuckets(data, ms === null ? null : since, until, bucketMs);
     },
     refetchInterval: 15_000,

@@ -184,6 +184,25 @@ export type CreatedKey = VirtualKey & { key: string };
 
 export type UsageStatus = "ok" | "aborted" | "error" | "no_usage";
 
+/** What a key holder learns about their own key (`GET /me/info`). */
+export interface KeyInfo {
+  name: string;
+  prefix: string;
+  allowed_models: string[] | null;
+  expires_at: number | null;
+  created_at: number;
+  limits: Limit[];
+}
+
+/** A ledger row of `GET /me/usage`: no key, provider, credential or upstream model. */
+export type KeyUsageEvent = Omit<
+  UsageEvent,
+  "key_id" | "provider_id" | "credential_id" | "upstream_model"
+>;
+
+/** A ledger row from either API. */
+export type LedgerEvent = KeyUsageEvent & Partial<UsageEvent>;
+
 export interface UsageEvent {
   id: number;
   ts: number;

@@ -33,7 +33,7 @@ Not persisted: pool health/cooldowns and quota parking, cached quota readings, s
 
 ## Deployment
 
-Single Docker image (`Dockerfile`, `compose.yaml`): multi-stage build with the Vite+ image builds `apps/web`; production-only server deps; `debian:bookworm-slim` runtime runs `node src/main.ts` (Node 24 strips types, no compile step) as non-root `router` (uid 10001). The server serves the built UI (`WEB_DIST=/app/web`) from the same port: UI at `/`, API at `/v1/*`, `/admin/*`, `/healthz`; any other GET falls back to `index.html`. State volume `/data` (`DB_PATH=/data/router.db`); health check on `/healthz`. Back up `/data` **and** `MASTER_KEY`.
+Single Docker image (`Dockerfile`, `compose.yaml`): multi-stage build with the Vite+ image builds `apps/web`; production-only server deps; `debian:bookworm-slim` runtime runs `node src/main.ts` (Node 24 strips types, no compile step) as non-root `router` (uid 10001). The server serves the built UI (`WEB_DIST=/app/web`) from the same port: UI at `/`, API at `/v1/*`, `/admin/*`, `/me/*`, `/healthz`; any other GET falls back to `index.html`. State volume `/data` (`DB_PATH=/data/router.db`); health check on `/healthz`. Back up `/data` **and** `MASTER_KEY`.
 
 ## Configuration
 

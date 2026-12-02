@@ -1,5 +1,5 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
-import { auth } from "@/api/http";
+import { auth, keyAuth } from "@/api/http";
 import { AppLayout } from "@/components/app-layout";
 import { parseSection, type SettingsSection } from "@/components/settings/sections";
 
@@ -10,6 +10,7 @@ export const Route = createFileRoute("/_app")({
     return settings ? { settings } : {};
   },
   beforeLoad: ({ location }) => {
+    if (keyAuth.token()) throw redirect({ to: "/my-usage" });
     if (!auth.token()) throw redirect({ to: "/login", search: { from: location.href } });
   },
   component: AppLayout,

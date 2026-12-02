@@ -2,7 +2,6 @@ import { useQuery } from "@tanstack/react-query";
 import { ChartColumnIcon } from "lucide-react";
 import { useState } from "react";
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
-import { api } from "@/api/client";
 import { qk } from "@/api/queries";
 import type { UsageGroup, UsageQuery, VirtualKey } from "@/api/types";
 import { Panel } from "@/components/page";
@@ -17,6 +16,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { type BreakdownMetric, metricOf, OTHER, stackBuckets, topGroups } from "@/lib/breakdown";
 import { formatDateTime, formatInt, formatUsd } from "@/lib/format";
 import { RANGES, type RangeKey } from "@/lib/timeline";
+import { useUsageSource } from "./usage-source";
 
 const GROUPS: Record<UsageGroup, string> = { key: "API key", provider: "Provider", model: "Model" };
 const METRICS: Record<BreakdownMetric, { label: string; format: (n: number) => string }> = {
@@ -55,7 +55,10 @@ export function BreakdownChart({
   query?: UsageQuery;
   defaultGroup?: UsageGroup;
 }) {
-  const [group, setGroup] = useState<UsageGroup>(defaultGroup);
+  const source = useUsageSource();
+  const [group, setGroup] = useState<UsageGroup>(
+    source.groups.includes(defaultGroup) ? defaultGroup : source.groups[0]!,
+  );
   const [metric, setMetric] = useState<BreakdownMetric>("cost");
   const { ms, bucketMs } = RANGES[range];
   const { format } = METRICS[metric];
@@ -67,13 +70,13 @@ export function BreakdownChart({
   };
 
   const data = useQuery({
-    queryKey: qk.usageTimelineBy(group, range, query),
+    queryKey: [...source.keyPrefix, ...qk.usageTimelineBy(group, range, query)],
     queryFn: async () => {
       const until = Date.now();
       const since = ms === null ? 0 : until - ms;
       const [summary, timeline] = await Promise.all([
-        api.usageSummary(group, since, query),
-        api.usageTimelineBy(group, since, bucketMs, query),
+        source.summary(group, since, query),
+        source.timelineBy(group, since, bucketMs, query),
       ]);
       return {
         summary: summary.data,
@@ -92,19 +95,23 @@ export function BreakdownChart({
       description={`${METRICS[metric].label} by ${GROUPS[group].toLowerCase()} over time, and each one's share of the period.`}
       actions={
         <>
-          <ToggleGroup
-            variant="outline"
-            size="sm"
-            aria-label="Group by"
-            value={[group]}
-            onValueChange={([next]) => next && setGroup(next as UsageGroup)}
-          >
-            {(Object.keys(GROUPS) as UsageGroup[]).map((g) => (
-              <ToggleGroupItem key={g} value={g}>
-                {GROUPS[g]}
-              </ToggleGroupItem>
-            ))}
-          </ToggleGroup>
+          {source.groups.length > 1 && (
+            <ToggleGroup
+              variant="outline"
+              size="sm"
+              aria-label="Group by"
+              value={[group]}
+              onValueChange={([next]) => next && setGroup(next as UsageGroup)}
+            >
+              {(Object.keys(GROUPS) as UsageGroup[])
+                .filter((g) => source.groups.includes(g))
+                .map((g) => (
+                  <ToggleGroupItem key={g} value={g}>
+                    {GROUPS[g]}
+                  </ToggleGroupItem>
+                ))}
+            </ToggleGroup>
+          )}
           <ToggleGroup
             variant="outline"
             size="sm"
@@ -129,15 +136,15 @@ export function BreakdownChart({
         {(d) => {
           const top = topGroups(d.summary, metric);
           const buckets = stackBuckets(d.rows, top, metric, d.since, d.until, bucketMs);
-          const config: ChartConfig = Object.fromEntries(
-            top.map((g, i) => [g, { label: nameOf(g), color: PALETTE[i % PALETTE.length] }]),
-          );
-          config[OTHER] = { label: "Other", color: OTHER_COLOR };
+          // Colours go straight to the marks, not through ChartConfig: it turns each group name into a
+          // CSS variable, and names such as `openai/gpt-4.1` are not valid ones.
+          const colorOf = (g: string) =>
+            top.includes(g) ? PALETTE[top.indexOf(g) % PALETTE.length]! : OTHER_COLOR;
+          const config: ChartConfig = {};
           const total = d.summary.reduce((sum, r) => sum + metricOf(r, metric), 0);
           const ranked = [...d.summary].sort((a, b) => metricOf(b, metric) - metricOf(a, metric));
           const max = ranked[0] ? metricOf(ranked[0], metric) : 0;
           const tickFormat = ms !== null && ms <= 24 * 3_600_000 ? clock : day;
-          const colorOf = (g: string) => (top.includes(g) ? config[g]!.color : OTHER_COLOR);
 
           return (
             <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
@@ -192,7 +199,7 @@ export function BreakdownChart({
                       key={g}
                       dataKey={g}
                       stackId="a"
-                      fill={`var(--color-${g})`}
+                      fill={colorOf(g)}
                       isAnimationActive={false}
                     />
                   ))}

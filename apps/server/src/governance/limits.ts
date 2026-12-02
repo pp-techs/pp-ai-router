@@ -229,3 +229,18 @@ export function listLimits(db: Db, keyId: string): Limit[] {
     keyId,
   ).map(toLimit);
 }
+
+/** Wire shape of a limit with its current consumption. */
+export function limitView(meter: UsageMeter, l: Limit, nowMs: number) {
+  const s = meter.status(l, nowMs);
+  return {
+    id: l.id,
+    metric: l.metric,
+    window: formatWindow(l.windowSec),
+    mode: l.mode,
+    max: l.max,
+    model: l.model,
+    used: s.used,
+    resets_at: s.resetsAt,
+  };
+}

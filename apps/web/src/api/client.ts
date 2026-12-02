@@ -11,6 +11,8 @@ import type {
   CustomModelInput,
   KeyCreate,
   KeyPatch,
+  KeyInfo,
+  KeyUsageEvent,
   Limit,
   LimitInput,
   ModelTest,
@@ -168,4 +170,23 @@ export const api = {
     request<{ model: string }>("PUT", "/admin/pricing/overrides", { body }),
   deleteOverride: (model: string) =>
     request<void>("DELETE", "/admin/pricing/overrides", { query: { model } }),
+};
+
+/** Typed client for a key holder's read-only API (`/me/*`), always scoped to the signed-in key. */
+export const portalApi = {
+  info: () => request<KeyInfo>("GET", "/me/info"),
+  /** Resolves only for a usable virtual key. */
+  checkKey: (key: string) => request<KeyInfo>("GET", "/me/info", { token: key }),
+  usage: (filter: UsageFilter) =>
+    unwrap(request<List<KeyUsageEvent>>("GET", "/me/usage", { query: { ...filter } })),
+  usageSummary: (since: number, filter: UsageQuery = {}, until?: number) =>
+    request<UsageSummary>("GET", "/me/usage/summary", { query: { ...filter, since, until } }),
+  usageTimeline: (since: number, bucketMs: number, filter: UsageQuery = {}) =>
+    request<UsageTimeline>("GET", "/me/usage/timeline", {
+      query: { ...filter, since, bucket_ms: bucketMs },
+    }),
+  usageTimelineByModel: (since: number, bucketMs: number, filter: UsageQuery = {}) =>
+    request<GroupedUsageTimeline>("GET", "/me/usage/timeline", {
+      query: { ...filter, group_by: "model", since, bucket_ms: bucketMs },
+    }),
 };

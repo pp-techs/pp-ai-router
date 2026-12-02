@@ -10,7 +10,7 @@ import {
 import { api } from "@/api/client";
 import { qk, useAction } from "@/api/queries";
 import type { Limit, VirtualKey } from "@/api/types";
-import { ProgressBar } from "@/components/progress";
+import { LimitMeter, limitTitle } from "@/components/limit-meter";
 import { RowActions } from "@/components/row-actions";
 import { StatusBadge } from "@/components/status-badge";
 import {
@@ -21,37 +21,9 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { formatDateTime, formatDuration, formatMetric } from "@/lib/format";
+import { formatDateTime } from "@/lib/format";
 import { formatList } from "@/lib/input";
-import { METRIC_LABELS, usedFraction } from "@/lib/limits";
-
-const limitTitle = (limit: Limit) =>
-  `${limit.model ?? "All models"} · ${METRIC_LABELS[limit.metric]} / ${limit.window} / ${limit.mode}`;
-
-function resetText(limit: Limit, now: number): string {
-  if (limit.window === "total") return "lifetime total, never resets";
-  if (limit.resets_at === null) return "rolling window";
-  return `resets in ${formatDuration(limit.resets_at - now)} (${formatDateTime(limit.resets_at)})`;
-}
-
-function LimitMeter({ limit, now }: { limit: Limit; now: number }) {
-  const fraction = usedFraction(limit.used, limit.max);
-  const title = limitTitle(limit);
-  return (
-    <li className="grid gap-1">
-      <div className="flex items-center justify-between gap-3">
-        <span className="text-xs font-medium">{title}</span>
-        <span className="text-xs tabular-nums">
-          {formatMetric(limit.metric, limit.used)} / {formatMetric(limit.metric, limit.max)}
-        </span>
-      </div>
-      <ProgressBar fraction={fraction} label={`${title} used`} />
-      <p className="text-xs text-muted-foreground">
-        {Math.round(fraction * 100)}% used · {resetText(limit, now)}
-      </p>
-    </li>
-  );
-}
+import { usedFraction } from "@/lib/limits";
 
 function KeyRow({
   apiKey,

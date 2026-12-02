@@ -21,6 +21,6 @@ export default defineConfig({
     react(),
     tailwindcss(),
   ],
-  server: { proxy: { "/admin": router, "/v1": router, "/healthz": router } },
+  server: { proxy: { "/admin": router, "/me/": router, "/v1": router, "/healthz": router } },
   test: { include: ["src/**/*.test.ts"] },
 });
