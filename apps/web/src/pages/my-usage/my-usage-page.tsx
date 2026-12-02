@@ -1,9 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { LogOutIcon } from "lucide-react";
-import { useState } from "react";
 import { portalApi } from "@/api/client";
 import { keyAuth } from "@/api/http";
-import type { UsageQuery } from "@/api/types";
 import { BrandMark } from "@/components/brand";
 import { OptionSelect } from "@/components/option-select";
 import { PageHeader } from "@/components/page";
@@ -15,6 +13,7 @@ import { BreakdownChart } from "@/pages/usage/breakdown-chart";
 import { UsageLedgerCard } from "@/pages/usage/ledger-card";
 import { UsageSummaryCard } from "@/pages/usage/summary-card";
 import { UsageChart } from "@/pages/usage/usage-chart";
+import { useUsageSearch } from "@/pages/usage/use-usage-search";
 import { UsageFilterBar } from "@/pages/usage/usage-filters";
 import { keySource, UsageSourceContext } from "@/pages/usage/usage-source";
 import { KeyCard } from "./key-card";
@@ -27,8 +26,10 @@ export function MyUsagePage() {
     queryFn: portalApi.info,
     refetchInterval: 15_000,
   });
-  const [range, setRange] = useState<RangeKey>("24h");
-  const [query, setQuery] = useState<UsageQuery>({});
+  const search = useUsageSearch();
+  const { range, setRange, setQuery } = search;
+  // A key holder cannot pick a key or provider, so a hand-typed one is not applied.
+  const { key_id: _key, provider_id: _provider, ...query } = search.query;
 
   return (
     <UsageSourceContext.Provider value={keySource}>
