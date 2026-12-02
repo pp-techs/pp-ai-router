@@ -105,6 +105,20 @@ describe("request", () => {
     expect(keyAuth.token()).toBeNull();
   });
 
+  it("keeps a session started after the request that got the 401", async () => {
+    keyAuth.set("sk-pp-old");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        keyAuth.set("sk-pp-new");
+        return json({ error: { code: "invalid_api_key", message: "Nope." } }, 401);
+      }),
+    );
+
+    await expect(request("GET", "/me/info")).rejects.toMatchObject({ status: 401 });
+    expect(keyAuth.token()).toBe("sk-pp-new");
+  });
+
   it("reports an unreachable server as a network error", async () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("Failed to fetch")));
     await expect(request("GET", "/admin/providers")).rejects.toMatchObject({

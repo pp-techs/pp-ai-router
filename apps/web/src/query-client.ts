@@ -29,6 +29,9 @@ export const queryClient = new QueryClient({
 });
 
 // Never show one session's data to the next: signing out or a 401 empties the cache.
+let activeSecret = auth.token() ?? keyAuth.token();
 auth.subscribe(() => {
-  if (!auth.token() && !keyAuth.token()) queryClient.clear();
+  const next = auth.token() ?? keyAuth.token();
+  if (next !== activeSecret) queryClient.clear();
+  activeSecret = next;
 });

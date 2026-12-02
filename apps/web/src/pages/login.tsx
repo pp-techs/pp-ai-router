@@ -80,6 +80,7 @@ export function LoginPage() {
                 variant="outline"
                 className="w-full"
                 aria-label="Sign in with"
+                disabled={busy}
                 value={[mode]}
                 onValueChange={([next]) => next && switchMode(next as Mode)}
               >

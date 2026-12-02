@@ -110,7 +110,8 @@ export async function request<T>(
     throw new ApiError(0, "network_error", "Cannot reach the router. Check that the server is up.");
   }
 
-  if (response.status === 401) current.clear();
+  // Only the secret this request used: a late 401 must not sign out a session started since.
+  if (response.status === 401 && token === current.token()) current.clear();
   if (!response.ok) throw await errorFrom(response);
   if (response.status === 204) return undefined as T;
   return (await response.json()) as T;
