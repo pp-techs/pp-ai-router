@@ -6,6 +6,7 @@ import { OptionSelect } from "@/components/option-select";
 import { Panel } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useUsageSource } from "./usage-source";
 
 const STATUS_OPTIONS = [
   { value: "", label: "Any status" },
@@ -48,6 +49,7 @@ export function UsageFilterBar({
   value: UsageQuery;
   onChange: (next: UsageQuery) => void;
 }) {
+  const { groups } = useUsageSource();
   const [model, setModel] = useState(value.q ?? "");
   // Clear (or a deep link) replaces the query; keep the search box in step.
   useEffect(() => setModel(value.q ?? ""), [value.q]);
@@ -69,28 +71,32 @@ export function UsageFilterBar({
       }
     >
       <div className="flex flex-wrap items-end gap-3">
-        <FormField label="API key" className="w-auto min-w-40">
-          <OptionSelect
-            aria-label="API key"
-            value={value.key_id ?? ""}
-            onValueChange={(v) => onChange(clean({ ...value, key_id: v || undefined }))}
-            options={[
-              { value: "", label: "All keys" },
-              ...(keys?.map((k) => ({ value: k.id, label: k.name })) ?? []),
-            ]}
-          />
-        </FormField>
-        <FormField label="Provider" className="w-auto min-w-40">
-          <OptionSelect
-            aria-label="Provider"
-            value={value.provider_id ?? ""}
-            onValueChange={(v) => onChange(clean({ ...value, provider_id: v || undefined }))}
-            options={[
-              { value: "", label: "All providers" },
-              ...(providers?.map((p) => ({ value: p.id, label: p.id })) ?? []),
-            ]}
-          />
-        </FormField>
+        {groups.includes("key") && (
+          <FormField label="API key" className="w-auto min-w-40">
+            <OptionSelect
+              aria-label="API key"
+              value={value.key_id ?? ""}
+              onValueChange={(v) => onChange(clean({ ...value, key_id: v || undefined }))}
+              options={[
+                { value: "", label: "All keys" },
+                ...(keys?.map((k) => ({ value: k.id, label: k.name })) ?? []),
+              ]}
+            />
+          </FormField>
+        )}
+        {groups.includes("provider") && (
+          <FormField label="Provider" className="w-auto min-w-40">
+            <OptionSelect
+              aria-label="Provider"
+              value={value.provider_id ?? ""}
+              onValueChange={(v) => onChange(clean({ ...value, provider_id: v || undefined }))}
+              options={[
+                { value: "", label: "All providers" },
+                ...(providers?.map((p) => ({ value: p.id, label: p.id })) ?? []),
+              ]}
+            />
+          </FormField>
+        )}
         <FormField label="Status" className="w-auto min-w-36">
           <OptionSelect
             aria-label="Status"
@@ -119,7 +125,11 @@ export function UsageFilterBar({
             options={PRICE_OPTIONS}
           />
         </FormField>
-        <FormField label="Model" className="w-auto min-w-56" hint="Requested or upstream name.">
+        <FormField
+          label="Model"
+          className="w-auto min-w-56"
+          hint={groups.includes("provider") ? "Requested or upstream name." : "Requested name."}
+        >
           <div className="flex gap-2">
             <Input
               aria-label="Model search"

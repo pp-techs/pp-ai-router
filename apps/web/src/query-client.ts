@@ -1,5 +1,5 @@
 import { MutationCache, QueryClient } from "@tanstack/react-query";
-import { ApiError, auth } from "./api/http.ts";
+import { ApiError, auth, keyAuth } from "./api/http.ts";
 import { toast } from "./lib/toast.ts";
 
 declare module "@tanstack/react-query" {
@@ -30,5 +30,5 @@ export const queryClient = new QueryClient({
 
 // Never show one session's data to the next: signing out or a 401 empties the cache.
 auth.subscribe(() => {
-  if (!auth.token()) queryClient.clear();
+  if (!auth.token() && !keyAuth.token()) queryClient.clear();
 });

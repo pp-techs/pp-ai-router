@@ -52,6 +52,17 @@ curl -H "$A" -H "$J" localhost:8080/admin/providers/openai/credentials -d '{"lab
 curl -H "$A" -H "$J" localhost:8080/admin/keys -d '{"name":"alice","limits":[{"metric":"usd","window":"1d","max":5},{"metric":"total_tokens","window":"1h","mode":"rolling","max":200000}]}'
 ```
 
+Key holders (`Authorization: Bearer <virtual key>`), read-only and always scoped to that key:
+
+```text
+GET        /me/info                              (name, prefix, allowed_models, expires_at, limits with used/resets_at)
+GET        /me/usage[?model=&q=&status=&stream=&unpriced=&since=&until=&before=&limit=]
+GET        /me/usage/summary[?same filters]      (per model)
+GET        /me/usage/timeline?since=&bucket_ms=[&group_by=model&same filters]
+```
+
+Ledger rows leave out providers, credentials, upstream model names and the price catalog (`price_source` is only `known` or `unknown`), and `q` matches the requested model name only. A disabled or expired key gets 401; a key that has used up a limit can still read these.
+
 ## Models
 
 Each provider's model list is available from `GET /admin/providers/:id/models` (with `$/1M` prices joined in) and, for clients, as `provider/model` entries in `GET /v1/models` next to the aliases (filtered by the key's `allowed_models`). `GET /admin/models` returns every provider's stored list at once; `PATCH /admin/models/:provider/:model` with `{"enabled": false}` switches a model off: it is no longer routed to (404 `model_not_found`, skipped inside aliases) and leaves `/v1/models`. Any `provider/model` id can be switched, listed or not.

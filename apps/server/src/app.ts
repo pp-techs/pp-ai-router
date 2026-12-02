@@ -6,6 +6,7 @@ import { SecretBox } from "./crypto.ts";
 import type { Config } from "./config.ts";
 import { openDatabase, type Db } from "./db/database.ts";
 import { createAdminApp } from "./admin/routes.ts";
+import { createPortalApp } from "./portal/routes.ts";
 import { Accounting } from "./gateway/accounting.ts";
 import { createChatHandler, createPipeline, toErrorResponse } from "./gateway/chat.ts";
 import { createMessagesHandler } from "./gateway/messages.ts";
@@ -58,7 +59,7 @@ export interface ServiceOptions {
   adapters?: Readonly<Record<string, ProviderAdapter>>;
 }
 
-const API_PREFIXES = ["/v1/", "/admin/", "/healthz"];
+const API_PREFIXES = ["/v1/", "/admin/", "/me/", "/healthz"];
 
 /** Wires every module together and returns the Hono app plus the services tests need to poke at. */
 export function createServices(config: AppConfig, options: ServiceOptions = {}): Services {
@@ -159,6 +160,8 @@ export function createServices(config: AppConfig, options: ServiceOptions = {}):
     );
     return c.json({ object: "list", data });
   });
+
+  app.route("/me", createPortalApp({ db, keys, meter, now }));
 
   app.route(
     "/admin",

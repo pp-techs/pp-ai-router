@@ -6,11 +6,10 @@ import type { SecretBox } from "../crypto.ts";
 import { all, one, transaction, type Db } from "../db/database.ts";
 import { HttpError } from "../errors.ts";
 import {
-  formatWindow,
+  limitView,
   listLimits,
   METRICS,
   parseWindow,
-  type Limit,
   type UsageMeter,
 } from "../governance/limits.ts";
 import type { VirtualKey, VirtualKeyStore } from "../governance/virtual-keys.ts";
@@ -30,6 +29,14 @@ import type { Registry } from "../registry.ts";
 import type { Logger } from "../logger.ts";
 import type { AuditLogStore } from "../audit/store.ts";
 import { customHeaders } from "../upstream-headers.ts";
+import {
+  parseBucketMs,
+  queryEvents,
+  querySummary,
+  queryTimeline,
+  usageSince,
+  usageWhere,
+} from "../usage/queries.ts";
 
 export interface AdminDeps {
   adminToken: string;
@@ -199,81 +206,6 @@ function parseLimit(input: z.infer<typeof limitInput>) {
   }
 }
 
-const USAGE_STATUSES = ["ok", "aborted", "error", "no_usage"] as const;
-
-interface UsageWhere {
-  where: string[];
-  params: (string | number)[];
-}
-
-/**
- * The shared WHERE of the usage endpoints. Every value is parameterised; `since` is passed separately
- * because the events endpoint treats it as optional while summary/timeline resolve a default window.
- */
-function usageWhere(q: Record<string, string | undefined>, since?: number): UsageWhere {
-  const where: string[] = [];
-  const params: (string | number)[] = [];
-  for (const column of ["key_id", "provider_id", "credential_id", "model"] as const) {
-    const value = q[column];
-    if (value) {
-      where.push(`${column} = ?`);
-      params.push(value);
-    }
-  }
-  const search = q.q?.trim();
-  if (search) {
-    where.push("(instr(lower(model), lower(?)) > 0 OR instr(lower(upstream_model), lower(?)) > 0)");
-    params.push(search, search);
-  }
-  const status = q.status?.trim();
-  if (status) {
-    const list = status
-      .split(",")
-      .map((value) => value.trim())
-      .filter(Boolean);
-    const invalid = list.filter((value) => !(USAGE_STATUSES as readonly string[]).includes(value));
-    if (list.length === 0 || invalid.length > 0) {
-      throw new HttpError(
-        400,
-        "invalid_request",
-        `status must be a comma list of ${USAGE_STATUSES.join(", ")}`,
-      );
-    }
-    where.push(`status IN (${list.map(() => "?").join(", ")})`);
-    params.push(...list);
-  }
-  if (q.stream !== undefined && q.stream !== "") {
-    if (q.stream !== "0" && q.stream !== "1") {
-      throw new HttpError(400, "invalid_request", "stream must be 0 or 1");
-    }
-    where.push("stream = ?");
-    params.push(Number(q.stream));
-  }
-  if (q.unpriced === "1" || q.unpriced === "true") where.push("price_source = 'unknown'");
-  if (since !== undefined && since > 0) {
-    where.push("ts >= ?");
-    params.push(since);
-  }
-  const until = usageSince(q.until, undefined);
-  if (until !== undefined) {
-    where.push("ts < ?");
-    params.push(until);
-  }
-  return { where, params };
-}
-
-const whereSql = (where: string[]) => (where.length > 0 ? `WHERE ${where.join(" AND ")}` : "");
-
-/** A `since` query value as epoch ms, or the fallback when absent; refuses negatives and NaN. */
-function usageSince(raw: string | undefined, fallback?: number): number | undefined {
-  if (raw === undefined || raw === "") return fallback;
-  const since = Number(raw);
-  if (!Number.isFinite(since) || since < 0) {
-    throw new HttpError(400, "invalid_request", "since must be epoch milliseconds");
-  }
-  return since;
-}
-
 export function createAdminApp(deps: AdminDeps): Hono {
   const {
     db,
@@ -304,19 +236,6 @@ export function createAdminApp(deps: AdminDeps): Hono {
   });
 
   const notFound = (what: string) => new HttpError(404, "not_found", `${what} not found.`);
-  const limitView = (l: Limit) => {
-    const s = meter.status(l, now());
-    return {
-      id: l.id,
-      metric: l.metric,
-      window: formatWindow(l.windowSec),
-      mode: l.mode,
-      max: l.max,
-      model: l.model,
-      used: s.used,
-      resets_at: s.resetsAt,
-    };
-  };
   const keyView = (k: VirtualKey) => ({
     id: k.id,
     name: k.name,
@@ -325,7 +244,7 @@ export function createAdminApp(deps: AdminDeps): Hono {
     expires_at: k.expiresAt,
     enabled: k.enabled,
     created_at: k.createdAt,
-    limits: listLimits(db, k.id).map(limitView),
+    limits: listLimits(db, k.id).map((l) => limitView(meter, l, now())),
   });
 
   // ---- audit logs -----------------------------------------------------------------------
@@ -1114,7 +1033,7 @@ export function createAdminApp(deps: AdminDeps): Hono {
       ip: c.req.header("x-forwarded-for")?.split(",")[0]?.trim() ?? null,
       details: { key_id: key.id, metric: limit.metric, max: limit.max, model: limit.model },
     });
-    return c.json(limitView(limit), 201);
+    return c.json(limitView(meter, limit, now()), 201);
   });
 
   app.delete("/limits/:id", (c) => {
@@ -1135,22 +1054,7 @@ export function createAdminApp(deps: AdminDeps): Hono {
   // ---- usage -----------------------------------------------------------------------------
   app.get("/usage", (c) => {
     const q = c.req.query();
-    const limit = Math.min(Math.max(Number(q.limit ?? 100) || 100, 1), 1000);
-    const { where, params } = usageWhere(q, usageSince(q.since));
-    if (q.before) {
-      const before = Number(q.before);
-      if (!Number.isFinite(before)) {
-        throw new HttpError(400, "invalid_request", "before must be a usage event id");
-      }
-      where.push("id < ?");
-      params.push(before);
-    }
-    const rows = all<Record<string, unknown>>(
-      db.prepare(`SELECT * FROM usage_events ${whereSql(where)} ORDER BY id DESC LIMIT ?`),
-      ...params,
-      limit,
-    );
-    return c.json({ data: rows });
+    return c.json({ data: queryEvents(db, "*", q, usageWhere(q, usageSince(q.since))) });
   });
 
   app.get("/usage/summary", (c) => {
@@ -1158,30 +1062,15 @@ export function createAdminApp(deps: AdminDeps): Hono {
     const since = usageSince(q.since, now() - 86_400_000)!;
     const group =
       q.group_by === "provider" ? "provider_id" : q.group_by === "key" ? "key_id" : "model";
-    const { where, params } = usageWhere(q, since);
-    const rows = all<Record<string, unknown>>(
-      db.prepare(
-        `SELECT ${group} AS "group", COUNT(*) AS requests, SUM(input_tokens) AS input_tokens, SUM(output_tokens) AS output_tokens,
-                SUM(cost_usd) AS cost_usd, SUM(price_source = 'unknown') AS unpriced_requests,
-                SUM(cached_tokens) AS cached_tokens, SUM(reasoning_tokens) AS reasoning_tokens,
-                SUM(status != 'ok') AS failed_requests, CAST(AVG(latency_ms) AS INTEGER) AS avg_latency_ms,
-                MAX(latency_ms) AS max_latency_ms
-           FROM usage_events ${whereSql(where)} GROUP BY ${group} ORDER BY cost_usd DESC`,
-      ),
-      ...params,
-    );
-    return c.json({ since, group_by: group, data: rows });
+    const data = querySummary(db, group, usageWhere(q, since));
+    return c.json({ since, group_by: group, data });
   });
 
-  // Non-empty buckets only, aligned to multiples of `bucket_ms` since the epoch; the UI fills gaps.
-  // With `group_by` (key, provider or model) each bucket is split per group and rows carry a `group`.
+  // With `group_by` (key, provider or model) each bucket is split per group.
   app.get("/usage/timeline", (c) => {
     const q = c.req.query();
     const since = usageSince(q.since, now() - 86_400_000)!;
-    const bucketMs = Math.floor(Number(q.bucket_ms));
-    if (!Number.isFinite(bucketMs) || bucketMs < 1000) {
-      throw new HttpError(400, "invalid_request", "bucket_ms must be an integer of at least 1000");
-    }
+    const bucketMs = parseBucketMs(q.bucket_ms);
     const group =
       q.group_by === "provider"
         ? "provider_id"
@@ -1193,17 +1082,8 @@ export function createAdminApp(deps: AdminDeps): Hono {
     if (q.group_by && !group) {
       throw new HttpError(400, "invalid_request", "group_by must be key, provider or model");
     }
-    const { where, params } = usageWhere(q, since);
-    const rows = all<Record<string, unknown>>(
-      db.prepare(
-        `SELECT CAST(ts / ${bucketMs} AS INTEGER) * ${bucketMs} AS ts, ${group ? `${group} AS "group", ` : ""}COUNT(*) AS requests,
-                SUM(input_tokens) AS input_tokens, SUM(output_tokens) AS output_tokens, SUM(cost_usd) AS cost_usd,
-                SUM(CASE WHEN status = 'ok' THEN 0 ELSE 1 END) AS failed_requests
-           FROM usage_events ${whereSql(where)} GROUP BY ${group ? "1, 2" : "1"} ORDER BY 1`,
-      ),
-      ...params,
-    );
-    return c.json({ since, bucket_ms: bucketMs, data: rows });
+    const data = queryTimeline(db, bucketMs, group, usageWhere(q, since));
+    return c.json({ since, bucket_ms: bucketMs, data });
   });
 
   // ---- pricing ---------------------------------------------------------------------------

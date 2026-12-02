@@ -1,22 +1,11 @@
 import ky from "ky";
 
-const TOKEN_KEY = "pp-admin-token";
+const ADMIN_STORAGE = "pp-admin-token";
+const KEY_STORAGE = "pp-api-key";
 const listeners = new Set<() => void>();
-
-const getToken = () => sessionStorage.getItem(TOKEN_KEY);
 
 function notify() {
   for (const listener of listeners) listener();
-}
-
-function setToken(token: string) {
-  sessionStorage.setItem(TOKEN_KEY, token);
-  notify();
-}
-
-function clearToken() {
-  sessionStorage.removeItem(TOKEN_KEY);
-  notify();
 }
 
 function subscribe(listener: () => void) {
@@ -24,8 +13,30 @@ function subscribe(listener: () => void) {
   return () => void listeners.delete(listener);
 }
 
-/** The admin token lives in sessionStorage: it dies with the tab and is never written to disk. */
-export const auth = { token: getToken, set: setToken, clear: clearToken, subscribe };
+/**
+ * A secret in sessionStorage: it dies with the tab and is never written to disk. A tab holds one
+ * session at a time, so signing in one way signs out the `other`.
+ */
+function session(storageKey: string, other: string) {
+  return {
+    token: () => sessionStorage.getItem(storageKey),
+    set: (token: string) => {
+      sessionStorage.removeItem(other);
+      sessionStorage.setItem(storageKey, token);
+      notify();
+    },
+    clear: () => {
+      sessionStorage.removeItem(storageKey);
+      notify();
+    },
+    subscribe,
+  };
+}
+
+/** The operator's `ADMIN_TOKEN`, for `/admin/*`. */
+export const auth = session(ADMIN_STORAGE, KEY_STORAGE);
+/** A key holder's virtual key, for the read-only `/me/*`. */
+export const keyAuth = session(KEY_STORAGE, ADMIN_STORAGE);
 
 export class ApiError extends Error {
   readonly status: number;
@@ -72,12 +83,17 @@ async function errorFrom(response: Response): Promise<ApiError> {
   return new ApiError(response.status, code, message);
 }
 
-/** JSON request against the admin API. A 401 drops the stored token so the app returns to the login screen. */
+/**
+ * JSON request against the router. `/me/*` uses the virtual key, everything else the admin token;
+ * a 401 drops that secret so the app returns to the login screen.
+ */
 export async function request<T>(
   method: string,
   path: string,
-  { body, query, token = auth.token() ?? undefined }: RequestOptions = {},
+  { body, query, token }: RequestOptions = {},
 ): Promise<T> {
+  const current = path.startsWith("/me/") ? keyAuth : auth;
+  token ??= current.token() ?? undefined;
   const headers: Record<string, string> = {};
   if (token) headers.authorization = `Bearer ${token}`;
 
@@ -94,7 +110,7 @@ export async function request<T>(
     throw new ApiError(0, "network_error", "Cannot reach the router. Check that the server is up.");
   }
 
-  if (response.status === 401) auth.clear();
+  if (response.status === 401) current.clear();
   if (!response.ok) throw await errorFrom(response);
   if (response.status === 204) return undefined as T;
   return (await response.json()) as T;

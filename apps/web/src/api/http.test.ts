@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { api } from "./client.ts";
-import { ApiError, auth, request } from "./http.ts";
+import { ApiError, auth, keyAuth, request } from "./http.ts";
 
 function stubSessionStorage() {
   const store = new Map<string, string>();
@@ -87,6 +87,22 @@ describe("request", () => {
     await expect(request("GET", "/admin/providers")).rejects.toMatchObject({ status: 401 });
     expect(auth.token()).toBeNull();
     expect(listener).toHaveBeenCalled();
+  });
+
+  it("uses the virtual key for /me, holding one session at a time", async () => {
+    auth.set("admin-secret");
+    keyAuth.set("sk-pp-mine");
+    expect(auth.token()).toBeNull();
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(json({ error: { code: "invalid_api_key", message: "Nope." } }, 401));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(request("GET", "/me/info")).rejects.toMatchObject({ status: 401 });
+    expect((fetchMock.mock.calls[0] as [Request])[0].headers.get("authorization")).toBe(
+      "Bearer sk-pp-mine",
+    );
+    expect(keyAuth.token()).toBeNull();
   });
 
   it("reports an unreachable server as a network error", async () => {

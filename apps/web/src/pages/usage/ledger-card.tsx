@@ -1,9 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { ScrollTextIcon } from "lucide-react";
 import { useState } from "react";
-import { api } from "@/api/client";
 import { qk } from "@/api/queries";
-import type { UsageEvent, UsageQuery, UsageStatus, VirtualKey } from "@/api/types";
+import type { LedgerEvent, UsageQuery, UsageStatus, VirtualKey } from "@/api/types";
 import { Panel } from "@/components/page";
 import { EmptyState, QueryBoundary } from "@/components/query-state";
 import { StatusBadge, type Tone } from "@/components/status-badge";
@@ -18,6 +17,7 @@ import {
 } from "@/components/ui/table";
 import { formatDateTime, formatInt, formatLatency, formatUsd } from "@/lib/format";
 import { RANGES, type RangeKey } from "@/lib/timeline";
+import { useUsageSource } from "./usage-source";
 
 const PAGE_SIZE = 50;
 
@@ -28,15 +28,24 @@ const STATUS_TONE: Record<UsageStatus, Tone> = {
   error: "danger",
 };
 
-function EventRow({ event, keyName }: { event: UsageEvent; keyName: string }) {
+function EventRow({
+  event,
+  keyName,
+  showProvider,
+}: {
+  event: LedgerEvent;
+  /** Omitted when the ledger belongs to a single key. */
+  keyName?: string;
+  showProvider: boolean;
+}) {
   return (
     <TableRow>
       <TableCell className="text-xs whitespace-nowrap">{formatDateTime(event.ts)}</TableCell>
-      <TableCell>{keyName}</TableCell>
-      <TableCell className="font-mono text-xs">{event.provider_id}</TableCell>
+      {keyName !== undefined && <TableCell>{keyName}</TableCell>}
+      {showProvider && <TableCell className="font-mono text-xs">{event.provider_id}</TableCell>}
       <TableCell className="min-w-36 font-mono text-xs break-all">
         {event.model}
-        {event.upstream_model !== event.model && (
+        {event.upstream_model !== undefined && event.upstream_model !== event.model && (
           <p className="text-muted-foreground">→ {event.upstream_model}</p>
         )}
       </TableCell>
@@ -77,6 +86,9 @@ export function UsageLedgerCard({
   range: RangeKey;
   query: UsageQuery;
 }) {
+  const source = useUsageSource();
+  const showKey = source.groups.includes("key");
+  const showProvider = source.groups.includes("provider");
   // A new filter set (or range) starts a new paging stack without an effect: stale stacks are ignored.
   const filterKey = `${range}:${JSON.stringify(query)}`;
   const [paging, setPaging] = useState<{ key: string; cursors: (number | undefined)[] }>({
@@ -87,10 +99,10 @@ export function UsageLedgerCard({
   const before = cursors[cursors.length - 1];
 
   const events = useQuery({
-    queryKey: qk.usage({ ...query, before, limit: PAGE_SIZE }, range),
+    queryKey: [...source.keyPrefix, ...qk.usage({ ...query, before, limit: PAGE_SIZE }, range)],
     queryFn: () => {
       const { ms } = RANGES[range];
-      return api.usage({
+      return source.events({
         ...query,
         ...(ms !== null && { since: Date.now() - ms }),
         before,
@@ -128,8 +140,8 @@ export function UsageLedgerCard({
             <TableHeader>
               <TableRow>
                 <TableHead>Time</TableHead>
-                <TableHead>Key</TableHead>
-                <TableHead>Provider</TableHead>
+                {showKey && <TableHead>Key</TableHead>}
+                {showProvider && <TableHead>Provider</TableHead>}
                 <TableHead>Model</TableHead>
                 <TableHead className="text-right">Tokens</TableHead>
                 <TableHead className="text-right">Cost</TableHead>
@@ -139,7 +151,12 @@ export function UsageLedgerCard({
             </TableHeader>
             <TableBody>
               {list.map((e) => (
-                <EventRow key={e.id} event={e} keyName={keyName(e.key_id)} />
+                <EventRow
+                  key={e.id}
+                  event={e}
+                  keyName={showKey ? keyName(e.key_id!) : undefined}
+                  showProvider={showProvider}
+                />
               ))}
             </TableBody>
           </Table>

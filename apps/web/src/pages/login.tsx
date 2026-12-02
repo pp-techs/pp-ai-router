@@ -1,8 +1,8 @@
 import { ArrowRightIcon, EyeIcon, EyeOffIcon } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { useNavigate, useSearch } from "@tanstack/react-router";
-import { api } from "@/api/client";
-import { auth } from "@/api/http";
+import { api, portalApi } from "@/api/client";
+import { auth, keyAuth } from "@/api/http";
 import { BrandMark } from "@/components/brand";
 import { FormError } from "@/components/form-error";
 import { FormField } from "@/components/form-field";
@@ -10,10 +10,24 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+
+const MODES = {
+  admin: {
+    label: "Admin token",
+    description: "Sign in with the admin token (the server's ADMIN_TOKEN).",
+  },
+  key: {
+    label: "API key",
+    description: "Sign in with your API key to see its usage and limits.",
+  },
+};
+type Mode = keyof typeof MODES;
 
 export function LoginPage() {
   const navigate = useNavigate();
-  const from = useSearch({ from: "/login" }).from ?? "/";
+  const search = useSearch({ from: "/login" });
+  const mode: Mode = search.as ?? "admin";
   const [token, setToken] = useState("");
   const [reveal, setReveal] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -24,14 +38,31 @@ export function LoginPage() {
     setBusy(true);
     setError(null);
     try {
-      await api.checkToken(token.trim());
-      auth.set(token.trim());
-      void navigate({ href: from, replace: true });
+      const secret = token.trim();
+      if (mode === "key") {
+        await portalApi.checkKey(secret);
+        keyAuth.set(secret);
+        void navigate({ to: "/my-usage", replace: true });
+      } else {
+        await api.checkToken(secret);
+        auth.set(secret);
+        void navigate({ href: search.from ?? "/", replace: true });
+      }
     } catch (e) {
       setError((e as Error).message);
     } finally {
       setBusy(false);
     }
+  }
+
+  function switchMode(next: Mode) {
+    setToken("");
+    setError(null);
+    void navigate({
+      to: "/login",
+      search: { from: search.from, as: next === "key" ? "key" : undefined },
+      replace: true,
+    });
   }
 
   return (
@@ -41,13 +72,24 @@ export function LoginPage() {
           <CardHeader className="items-center text-center">
             <BrandMark className="mx-auto mb-2 size-10 rounded-xl" />
             <CardTitle className="text-xl">AI Router</CardTitle>
-            <CardDescription>
-              Sign in with the admin token (the server's ADMIN_TOKEN).
-            </CardDescription>
+            <CardDescription>{MODES[mode].description}</CardDescription>
           </CardHeader>
           <CardContent>
             <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-4">
-              <FormField label="Admin token">
+              <ToggleGroup
+                variant="outline"
+                className="w-full"
+                aria-label="Sign in with"
+                value={[mode]}
+                onValueChange={([next]) => next && switchMode(next as Mode)}
+              >
+                {(Object.keys(MODES) as Mode[]).map((m) => (
+                  <ToggleGroupItem key={m} value={m} className="flex-1">
+                    {MODES[m].label}
+                  </ToggleGroupItem>
+                ))}
+              </ToggleGroup>
+              <FormField label={MODES[mode].label}>
                 <div className="relative">
                   <Input
                     type={reveal ? "text" : "password"}
@@ -64,7 +106,7 @@ export function LoginPage() {
                     variant="ghost"
                     size="icon-sm"
                     className="absolute top-1/2 right-1 -translate-y-1/2"
-                    aria-label={reveal ? "Hide token" : "Show token"}
+                    aria-label={reveal ? "Hide secret" : "Show secret"}
                     onClick={() => setReveal((v) => !v)}
                   >
                     {reveal ? <EyeOffIcon /> : <EyeIcon />}

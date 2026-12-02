@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as MyUsageRouteImport } from './routes/my-usage'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppSplatRouteImport } from './routes/_app/$'
 import { Route as AppAuditRouteImport } from './routes/_app/audit'
@@ -30,6 +31,11 @@ const AppRoute = AppRouteImport.update({
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MyUsageRoute = MyUsageRouteImport.update({
+  id: '/my-usage',
+  path: '/my-usage',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppIndexRoute = AppIndexRouteImport.update({
@@ -91,6 +97,7 @@ const AppProvidersIdRoute = AppProvidersIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
   '/login': typeof LoginRoute
+  '/my-usage': typeof MyUsageRoute
   '/models': typeof AppModelsRouteRouteWithChildren
   '/providers': typeof AppProvidersRouteRouteWithChildren
   '/$': typeof AppSplatRoute
@@ -104,6 +111,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
+  '/my-usage': typeof MyUsageRoute
   '/$': typeof AppSplatRoute
   '/audit': typeof AppAuditRoute
   '/keys': typeof AppKeysRoute
@@ -118,6 +126,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_app': typeof AppRouteWithChildren
   '/login': typeof LoginRoute
+  '/my-usage': typeof MyUsageRoute
   '/_app/models': typeof AppModelsRouteRouteWithChildren
   '/_app/providers': typeof AppProvidersRouteRouteWithChildren
   '/_app/$': typeof AppSplatRoute
@@ -135,6 +144,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/login'
+    | '/my-usage'
     | '/models'
     | '/providers'
     | '/$'
@@ -148,6 +158,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/login'
+    | '/my-usage'
     | '/$'
     | '/audit'
     | '/keys'
@@ -161,6 +172,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/_app'
     | '/login'
+    | '/my-usage'
     | '/_app/models'
     | '/_app/providers'
     | '/_app/$'
@@ -177,6 +189,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
   LoginRoute: typeof LoginRoute
+  MyUsageRoute: typeof MyUsageRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -193,6 +206,13 @@ declare module '@tanstack/react-router' {
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/my-usage': {
+      id: '/my-usage'
+      path: '/my-usage'
+      fullPath: '/my-usage'
+      preLoaderRoute: typeof MyUsageRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_app/': {
@@ -327,6 +347,7 @@ const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
   LoginRoute: LoginRoute,
+  MyUsageRoute: MyUsageRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
