@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 <!-- `bun run version-packages` adds each release's section from its changesets; edit it in the Version Packages PR. -->
 
+## [0.30.0] — 2026-12-02
+
+Keep the usage time range and filters in the URL, in both the admin and API key views, so they survive a reload and can be shared. Align the model search with the other filters.
+
 ## [0.29.0] — 2026-12-02
 
 API key holders can sign in to the web UI with their own virtual key ("API key" on the login screen) and see a read-only dashboard of their usage at `/my-usage`: headline statistics, limits and how much of each is used, activity and per-model charts, a per-model summary and the request ledger. It is backed by new `/me/info`, `/me/usage`, `/me/usage/summary` and `/me/usage/timeline` endpoints, which are scoped to the calling key and leave out providers, credentials and upstream model names.

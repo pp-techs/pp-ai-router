@@ -1,5 +1,11 @@
 # web
 
+## 0.30.0
+
+### Minor Changes
+
+- 643edd9: Keep the usage time range and filters in the URL, in both the admin and API key views, so they survive a reload and can be shared. Align the model search with the other filters.
+
 ## 0.29.0
 
 ### Minor Changes
