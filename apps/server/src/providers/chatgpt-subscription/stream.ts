@@ -57,6 +57,14 @@ function messageText(item: Record<string, unknown>): string {
     .join("");
 }
 
+/** The scalar wins; otherwise the per-TTL buckets sum (oh-my-pi 19.4.2). */
+function cacheWriteTokens(input: Record<string, unknown>, usage: Record<string, unknown>): number {
+  if (typeof input.cache_write_tokens === "number") return count(input.cache_write_tokens);
+  const details = input.cache_write_tokens_details ?? usage.cache_write_tokens_details;
+  if (!isRecord(details)) return 0;
+  return count(details.ttl_30m_tokens) + count(details.ttl_12h_tokens);
+}
+
 /** `response.output_item.done` of a reasoning item: its summary parts joined like streamed ones. */
 function summaryText(item: Record<string, unknown>): string {
   return (Array.isArray(item.summary) ? item.summary : [])
@@ -210,7 +218,7 @@ export async function* codexChunks(
               prompt: count(usage.input_tokens),
               completion: count(usage.output_tokens),
               cached: count(input.cached_tokens) || count(usage.prompt_cache_hit_tokens),
-              cacheWrite: count(input.cache_write_tokens),
+              cacheWrite: cacheWriteTokens(input, usage),
               reasoning: count(output.reasoning_tokens),
             }),
           );

@@ -6,7 +6,6 @@ import { ADAPTERS } from "../src/providers/adapter.ts";
 import { createClaudeSubscriptionAdapter } from "../src/providers/claude-subscription/adapter.ts";
 import {
   ACCOUNT_BETAS,
-  AGENT_BETAS,
   BOOTSTRAP_URL,
   CLIENT_ID,
   EFFORT_BETA,
@@ -16,8 +15,8 @@ import {
   SCOPES,
   SYSTEM_INSTRUCTION,
   TOKEN_URL,
-  UTILITY_BETAS,
 } from "../src/providers/claude-subscription/constants.ts";
+import { claudeCodeBetas } from "../src/providers/claude-subscription/betas.ts";
 import { cliVersion } from "../src/providers/claude-subscription/identity.ts";
 import { createClaudeSubscriptionOAuth } from "../src/providers/claude-subscription/oauth.ts";
 import {
@@ -184,6 +183,15 @@ const chat = ({ h, key }: Session, body: Record<string, unknown>) =>
     ...body,
   });
 
+const betasFor = (model: unknown, over: { agent: boolean; thinking?: boolean }) =>
+  claudeCodeBetas({
+    model: String(model),
+    thinking: false,
+    effort: false,
+    extendedCacheTtl: true,
+    ...over,
+  }).join(",");
+
 const WEATHER = {
   type: "function",
   function: { name: "get_weather", parameters: { type: "object", properties: {} } },
@@ -260,7 +268,9 @@ describe("requests", () => {
     expect(sent!.headers.get("authorization")).toBe("Bearer at-1");
     expect(sent!.headers.get("x-api-key")).toBeNull();
     // Nothing but text: a utility request, without the agent betas.
-    expect(sent!.headers.get("anthropic-beta")).toBe(UTILITY_BETAS.join(","));
+    expect(sent!.headers.get("anthropic-beta")).toBe(
+      betasFor("claude-sonnet-4-5", { agent: false }),
+    );
     expect(sent!.headers.get("connection")).toBe("keep-alive");
     expect(sent!.headers.get("x-app")).toBe("cli");
     expect(sent!.headers.get("anthropic-dangerous-direct-browser-access")).toBe("true");
@@ -269,11 +279,11 @@ describe("requests", () => {
       /^claude-cli\/\d+\.\d+\.\d+ \(external, cli\)$/,
     );
     expect(sent!.headers.get("x-stainless-runtime-version")).toBe("v26.12.1");
-    expect(sent!.headers.get("x-client-request-id")).toBeNull();
+    expect(sent!.headers.get("x-client-request-id")).toMatch(/^[0-9a-f-]{36}$/);
 
     const [billing, identity, brief] = sent!.body.system!;
     expect(billing!.text).toMatch(
-      /^x-anthropic-billing-header: cc_version=\d+\.\d+\.\d+\.[0-9a-f]{3}; cc_entrypoint=cli; cch=[0-9a-f]{5};$/,
+      /^x-anthropic-billing-header: cc_version=\d+\.\d+\.\d+\.[0-9a-f]{3}; cc_entrypoint=cli; cch=[0-9a-f]{5};( cc_prompt_id=[0-9a-f-]{36}; cc_turn_origin=human; cc_prompt_index=\d+; cc_turn_index=\d+;)?$/,
     );
     expect(billing).not.toHaveProperty("cache_control");
     expect(identity).toEqual({
@@ -330,12 +340,64 @@ describe("requests", () => {
     await chat(s, {});
     await chat(s, { tools: [WEATHER] });
     await chat(s, { reasoning_effort: "high" });
-    const [plain, tools, thinking] = s.claude
-      .messages()
-      .map((m) => m.headers.get("anthropic-beta")!);
-    expect(plain).toBe(UTILITY_BETAS.join(","));
-    expect(tools).toBe(AGENT_BETAS.join(","));
-    expect(thinking).toBe([...AGENT_BETAS, EFFORT_BETA].join(","));
+    const sent = s.claude.messages();
+    const [plain, tools, thinking] = sent.map((m) => m.headers.get("anthropic-beta")!.split(","));
+    expect(plain).toContain("claude-code-side-query-2026-09-29");
+    expect(plain).toContain("structured-outputs-2025-12-15");
+    expect(plain).not.toContain("claude-code-20250219");
+    expect(tools![0]).toBe("claude-code-20250219");
+    expect(tools).not.toContain(EFFORT_BETA);
+    expect(thinking).toContain(EFFORT_BETA);
+    expect(thinking!.at(-1)).toBe("cache-diagnosis-2026-04-07");
+    expect(sent[0]!.headers.get("x-claude-code-request-class")).toBe("auxiliary");
+    expect(sent[0]!.body).not.toHaveProperty("diagnostics");
+    expect(sent[1]!.headers.get("x-claude-code-request-class")).toBe("main");
+    expect(sent[1]!.body).toHaveProperty("diagnostics", { previous_message_id: null });
+  });
+
+  it("lists the betas in Claude Code's order, by what the model supports", () => {
+    expect(betasFor("claude-opus-5-5", { agent: true, thinking: true })).toBe(
+      [
+        "claude-code-20250219",
+        "oauth-2025-04-20",
+        "interleaved-thinking-2025-05-14",
+        "context-management-2025-06-27",
+        "prompt-caching-scope-2026-01-05",
+        "per-turn-control-2026-07-01",
+        "mid-conversation-tool-changes-2026-07-01",
+        "tool-provenance-2026-10-26",
+        "thinking-token-count-2026-05-13",
+        "mid-conversation-system-clear-at-2026-08-21",
+        "effort-2025-11-24",
+        "thinking-binding-controls-2026-08-01",
+        "extended-cache-ttl-2025-04-11",
+        "cache-diagnosis-2026-04-07",
+      ].join(","),
+    );
+    expect(betasFor("claude-haiku-4-5", { agent: true })).not.toMatch(/per-turn|mid-conversation/);
+  });
+
+  it("stamps each agent request with its prompt and the tools already called", async () => {
+    const s = await setup();
+    await s.login();
+    const first = { role: "user", content: "weather?" };
+    const call = {
+      role: "assistant",
+      content: null,
+      tool_calls: [
+        { id: "c1", type: "function", function: { name: "get_weather", arguments: "{}" } },
+      ],
+    };
+    const result = { role: "tool", tool_call_id: "c1", content: "sunny" };
+    await chat(s, { tools: [WEATHER], messages: [first] });
+    await chat(s, { tools: [WEATHER], messages: [first, call, result] });
+    const [a, b] = s.claude.messages();
+    const id = a!.headers.get("x-claude-code-prompt-id");
+    expect(b!.headers.get("x-claude-code-prompt-id")).toBe(id);
+    expect(b!.headers.get("x-claude-code-sandy-plover")).toBe('[{"name":"_get_weather"}]');
+    expect(b!.body.system![0]!.text).toContain(
+      `cc_prompt_id=${id}; cc_turn_origin=human; cc_prompt_index=1; cc_turn_index=1;`,
+    );
   });
 
   it("always names its tools, even when the client has none", async () => {
@@ -659,6 +721,8 @@ describe("models and quota", () => {
     );
     const [cred] = (await s.h.admin("GET", "/providers/sub/credentials")).json.data;
     const quota = await s.h.admin("GET", `/credentials/${cred.id}/quota`);
+    const probe = s.claude.seen().find((r) => r.path === "/api/oauth/usage");
+    expect(probe?.headers.get("anthropic-beta")).toBe("oauth-2025-04-20");
     expect(quota.json.quota).toMatchObject({
       exhausted: true,
       resets_at: s.h.clock.now + 2 * HOUR,

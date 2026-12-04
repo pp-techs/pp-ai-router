@@ -35,34 +35,10 @@ export const BOOTSTRAP_MODEL = "claude-opus-4-8";
 /** The protocol beta every account route (token refresh, usage, models, bootstrap) needs. */
 export const OAUTH_BETA = "oauth-2025-04-20";
 
-/**
- * Betas of a Claude Code agent request (one with tools or thinking); omp's `claudeCodeAgentBetaDefaults`.
- * `effort` is added when the request asks for it. `context-1m` is deliberately absent: a subscription has
- * no long-context credit balance, so a 1M beta is answered with a 429 whatever the prompt size.
- * `mid-conversation-system-2026-04-07` is no longer sent: omp dropped it at 18.18.6 because the
- * mid-conversation system role is generally available.
- * omp also sends `fallback-credit-2026-06-01`; the fallback-credit redemption it belongs to is not ported.
- */
-export const AGENT_BETAS: readonly string[] = [
-  "claude-code-20250219",
-  OAUTH_BETA,
-  "interleaved-thinking-2025-05-14",
-  "thinking-token-count-2026-05-13",
-  "context-management-2025-06-27",
-  "prompt-caching-scope-2026-01-05",
-];
-/** Betas of a utility request (no tools, no thinking); omp's `claudeCodeUtilityBetaDefaults`. */
-export const UTILITY_BETAS: readonly string[] = [
-  OAUTH_BETA,
-  "interleaved-thinking-2025-05-14",
-  "thinking-token-count-2026-05-13",
-  "context-management-2025-06-27",
-  "prompt-caching-scope-2026-01-05",
-  "structured-outputs-2025-12-15",
-];
+export const CLAUDE_CODE_BETA = "claude-code-20250219";
 export const EFFORT_BETA = "effort-2025-11-24";
 
-/** Betas of the account routes (usage, models); omp's `CLAUDE_USAGE_BETAS` / `ANTHROPIC_OAUTH_BETA`. */
+/** Betas of model discovery; omp's `ANTHROPIC_OAUTH_BETA`. The usage probe sends only {@link OAUTH_BETA}. */
 export const ACCOUNT_BETAS = [
   "claude-code-20250219",
   OAUTH_BETA,
@@ -94,7 +70,7 @@ export const BUILTIN_TOOLS: Readonly<Record<string, true>> = {
 export const SDK_VERSION = "0.128.0";
 
 /** Claude Code CLI release the requests present; replaced at run time when Anthropic names a newer minimum (omp 18.18.6). */
-export const DEFAULT_CLI_VERSION = "2.1.326";
+export const DEFAULT_CLI_VERSION = "2.1.336";
 
 /** What the Stainless SDK reports for `process.platform` / `process.arch`. */
 function stainlessOs(platform: string): string {
@@ -150,7 +126,7 @@ export const CLAUDE_CODE_HEADERS: Readonly<Record<string, string>> = {
  * `api.anthropic.com` and sends neither).
  */
 export const REFRESH_URL = "https://platform.claude.com/v1/oauth/token";
-/** `axios` version bundled by Claude Code 2.1.332 (omp `claudeCodeAxiosVersion`). */
+/** `axios` version bundled by Claude Code 2.1.336 (omp `claudeCodeAxiosVersion`). */
 export const AXIOS_VERSION = "1.15.2";
 export const REFRESH_USER_AGENT = `axios/${AXIOS_VERSION}`;
 /** Claude Code's refresh scope set; `org:create_api_key` is login-only. */

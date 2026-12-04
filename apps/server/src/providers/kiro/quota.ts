@@ -67,6 +67,28 @@ function addOnCreditsLeft(breakdown: Record<string, unknown>, now: number): bool
   });
 }
 
+/**
+ * Bonus pools granted on top of the plan (opencodex `b61a86e80`). Only an active, unexpired one can
+ * still be spent.
+ */
+function activeBonusCredits(list: unknown, now: number) {
+  let used = 0;
+  let limit = 0;
+  let expiresAt: number | null = null;
+  for (const row of (Array.isArray(list) ? list : []).map(asRecord)) {
+    if (!row || text(row.status).trim().toUpperCase() !== "ACTIVE") continue;
+    const expiry = normalizeResetAt(row.expiresAt) ?? null;
+    if (expiry !== null && expiry <= now) continue;
+    const rowUsed = precise(row, "currentUsageWithPrecision", "currentUsage");
+    const rowLimit = precise(row, "usageLimitWithPrecision", "usageLimit");
+    if (rowUsed === undefined || rowUsed < 0 || rowLimit === undefined || rowLimit <= 0) continue;
+    used += Math.min(rowUsed, rowLimit);
+    limit += rowLimit;
+    if (expiry !== null) expiresAt = Math.min(expiresAt ?? expiry, expiry);
+  }
+  return { used, limit, expiresAt, left: used < limit };
+}
+
 /** `null` when the body is not a usage document we recognise: unknown, never a fabricated zero. */
 export function parseKiroUsage(body: unknown, now = Date.now()): Quota | null {
   const payload = asRecord(body);
@@ -85,6 +107,7 @@ export function parseKiroUsage(body: unknown, now = Date.now()): Quota | null {
   // A trial allowance is a separate pool: folding it into the plan window would understate what the
   // account can actually spend.
   const trial = asRecord(breakdown.freeTrialInfo);
+  let trialLeft = false;
   if (trial) {
     const trialUsed = precise(trial, "currentUsageWithPrecision", "currentUsage");
     const trialLimit = precise(trial, "usageLimitWithPrecision", "usageLimit");
@@ -92,8 +115,27 @@ export function parseKiroUsage(body: unknown, now = Date.now()): Quota | null {
       trialUsed !== undefined && trialLimit !== undefined && trialLimit > 0
         ? normalizePercent((trialUsed / trialLimit) * 100)
         : undefined;
+    const status = text(trial.freeTrialStatus).trim().toUpperCase() || "ACTIVE";
+    const expiry = normalizeResetAt(trial.freeTrialExpiry) ?? null;
+    trialLeft =
+      status === "ACTIVE" &&
+      (expiry === null || expiry > now) &&
+      trialPercent !== undefined &&
+      trialPercent < 100;
     if (trialPercent !== undefined)
       windows.push({ label: "Free trial", usedPercent: trialPercent, resetsAt: null });
+  }
+
+  // Shown only while it can still be spent.
+  const bonus = activeBonusCredits(breakdown.bonuses, now);
+  if (bonus.left) {
+    const bonusPercent = normalizePercent((bonus.used / bonus.limit) * 100);
+    if (bonusPercent !== undefined)
+      windows.push({
+        label: "Bonus credits",
+        usedPercent: bonusPercent,
+        resetsAt: bonus.expiresAt,
+      });
   }
 
   // Enterprise accounts with overage enabled keep serving past the included limit, so "used >= limit"
@@ -103,7 +145,13 @@ export function parseKiroUsage(body: unknown, now = Date.now()): Quota | null {
   return {
     windows,
     credits: { used, limit },
-    exhausted: used >= limit && overage === "DISABLED" && !addOnCreditsLeft(breakdown, now),
+    // Spent means every pool the account may draw from is spent.
+    exhausted:
+      used >= limit &&
+      overage === "DISABLED" &&
+      !bonus.left &&
+      !trialLeft &&
+      !addOnCreditsLeft(breakdown, now),
     resetsAt,
   };
 }

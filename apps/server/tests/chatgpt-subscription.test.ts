@@ -453,13 +453,21 @@ describe("request translation", () => {
       },
       {
         type: "function_call",
+        status: "completed",
         call_id: "call_1",
         name: "get_weather",
         arguments: '{"city":"Oslo"}',
       },
-      { type: "function_call", call_id: sanitized, name: "get_weather", arguments: "{}" },
       {
         type: "function_call",
+        status: "completed",
+        call_id: sanitized,
+        name: "get_weather",
+        arguments: "{}",
+      },
+      {
+        type: "function_call",
+        status: "completed",
         call_id: "call_3",
         name: "get_weather",
         arguments: '{"city":"Rome"}',
@@ -910,7 +918,7 @@ describe("adapter", () => {
     // The legacy session pair is gone (omp 19.1.0): `session-id` alone carries the cache affinity.
     expect(sent.headers.session_id).toBeUndefined();
     expect(sent.headers.conversation_id).toBeUndefined();
-    expect(USER_AGENT).toBe("omp/19.4.0");
+    expect(USER_AGENT).toBe("omp/19.4.3");
     // codex-rs (and omp since 18.17) sends `OpenAI-Beta` only on the WebSocket handshake: HTTP carries none.
     expect(sent.headers["openai-beta"]).toBeUndefined();
     expect(sent.headers["thread-id"]).toMatch(UUID);
