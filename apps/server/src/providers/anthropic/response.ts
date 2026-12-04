@@ -36,6 +36,8 @@ const STOP_REASONS: Record<string, FinishReason> = {
   pause_turn: "stop",
   max_tokens: "length",
   model_context_window_exceeded: "length",
+  // The server's generation time limit cut the reply (oh-my-pi 19.4.3).
+  server_timeout: "length",
   tool_use: "tool_calls",
   refusal: "content_filter",
   content_filter: "content_filter",
@@ -64,7 +66,8 @@ function mergeUsage(into: UsageCounters, raw: unknown): void {
   into.cacheRead = take(raw.cache_read_input_tokens, into.cacheRead);
   into.cacheWrite = take(raw.cache_creation_input_tokens, into.cacheWrite);
   if (isRecord(raw.output_tokens_details)) {
-    into.reasoning = take(raw.output_tokens_details.thinking_tokens, into.reasoning);
+    const details = raw.output_tokens_details;
+    into.reasoning = take(details.thinking_tokens ?? details.reasoning_tokens, into.reasoning);
   }
 }
 

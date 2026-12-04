@@ -6,15 +6,14 @@ import { isRecord } from "../anthropic/json.ts";
 import {
   ACCOUNT_BETAS,
   ACCOUNT_UUID_KEY,
-  AGENT_BETAS,
   BUILTIN_TOOLS,
   CLAUDE_CODE_HEADERS,
-  EFFORT_BETA,
   SYSTEM_INSTRUCTION,
   TOOL_PREFIX,
-  UTILITY_BETAS,
 } from "./constants.ts";
+import { claudeCodeBetas } from "./betas.ts";
 import { billingHeader, cliUserAgent, metadataUserId, sessionId, signBody } from "./identity.ts";
+import { resolveTurn, turnBillingFields, turnHeaders } from "./turn.ts";
 
 /** The most `cache_control` breakpoints one Messages request may carry. */
 const MAX_CACHE_BREAKPOINTS = 4;
@@ -83,7 +82,7 @@ function firstUserText(messages: unknown): string {
 }
 
 /** `cache_control` breakpoints the translated request already carries (system, tools and message blocks). */
-function cacheBreakpoints(payload: Record<string, unknown>): number {
+function cacheBreakpoints(payload: Record<string, unknown>, ttl?: string): number {
   const blocks = [
     ...(Array.isArray(payload.system) ? payload.system : []),
     ...(Array.isArray(payload.tools) ? payload.tools : []),
@@ -91,31 +90,20 @@ function cacheBreakpoints(payload: Record<string, unknown>): number {
       ? payload.messages.flatMap((m) => (isRecord(m) && Array.isArray(m.content) ? m.content : []))
       : []),
   ];
-  return blocks.filter((block) => isRecord(block) && block.cache_control !== undefined).length;
+  return blocks.filter((block) => {
+    if (!isRecord(block) || block.cache_control === undefined) return false;
+    return !ttl || (isRecord(block.cache_control) && block.cache_control.ttl === ttl);
+  }).length;
 }
 
-/**
- * omp's beta profile: an agent request (tools or thinking) carries Claude Code's agent betas, anything
- * else the utility ones; the effort beta rides with thinking and with any effort the body pins.
- */
-function messagesBetas(payload: Record<string, unknown>): string {
-  const { thinking: thinkingConfig, output_config: outputConfig, tools } = payload;
-  const thinking =
-    isRecord(thinkingConfig) &&
-    (thinkingConfig.type === "enabled" || thinkingConfig.type === "adaptive");
-  const agent = thinking || (Array.isArray(tools) && tools.length > 0);
-  const effort = isRecord(outputConfig) && outputConfig.effort !== undefined;
-  return [
-    ...(agent ? AGENT_BETAS : UTILITY_BETAS),
-    ...(thinking || effort ? [EFFORT_BETA] : []),
-  ].join(",");
-}
+const isThinking = (config: unknown) =>
+  isRecord(config) && (config.type === "enabled" || config.type === "adaptive");
 
 /**
  * A subscription request is a Claude Code request: a billing block (CLI version, fingerprint, signed
  * `cch`) and the Claude Code identity as the first two system blocks, wire-safe tool names everywhere
  * a tool is named (definitions, `tool_choice` and the tool calls of the history), the session and device
- * in `metadata.user_id`, and the betas of the CLI.
+ * in `metadata.user_id`, and the betas and per-request attribution of the CLI.
  */
 export function prepareSubscriptionRequest(
   payload: Record<string, unknown>,
@@ -138,30 +126,52 @@ export function prepareSubscriptionRequest(
     const toolCached = Array.isArray(tools) && tools.some((t) => isRecord(t) && t.cache_control);
     identity.cache_control = toolCached ? { type: "ephemeral" } : { type: "ephemeral", ttl: "1h" };
   }
+  const thinking = isThinking(payload.thinking);
+  const agent = thinking || (Array.isArray(tools) && tools.length > 0);
+  const history = Array.isArray(messages)
+    ? messages.map((message) =>
+        isRecord(message) && Array.isArray(message.content)
+          ? {
+              ...message,
+              content: message.content.map((block) =>
+                isRecord(block) && block.type === "tool_use" ? renamed(block) : block,
+              ),
+            }
+          : message,
+      )
+    : messages;
+  const turn = resolveTurn(history, agent, session);
+
+  // `stream` stays the last key, after `diagnostics`, as Claude Code orders the body.
+  const { stream, ...rest } = payload;
   const out: Record<string, unknown> = {
-    ...payload,
-    system: [{ type: "text", text: billingHeader(text) }, identity, ...userSystem],
+    ...rest,
+    system: [
+      { type: "text", text: billingHeader(text, turnBillingFields(turn)) },
+      identity,
+      ...userSystem,
+    ],
     metadata: { user_id: metadataUserId(accountUuid ?? token, session, accountUuid) },
   };
   // An OAuth request always names its tools, even when there are none.
   out.tools = Array.isArray(tools) ? tools.map(renamed) : [];
   if (toolChoice !== undefined) out.tool_choice = renamed(toolChoice);
-  if (Array.isArray(messages)) {
-    out.messages = messages.map((message) =>
-      isRecord(message) && Array.isArray(message.content)
-        ? {
-            ...message,
-            content: message.content.map((block) =>
-              isRecord(block) && block.type === "tool_use" ? renamed(block) : block,
-            ),
-          }
-        : message,
-    );
-  }
+  if (history !== undefined) out.messages = history;
+  // The router does not know the id of the response this request follows.
+  if (agent) out.diagnostics = { previous_message_id: null };
+  if (stream !== undefined) out.stream = stream;
+  const betas = claudeCodeBetas({
+    model: String(payload.model),
+    agent,
+    thinking,
+    effort: isRecord(payload.output_config) && payload.output_config.effort !== undefined,
+    extendedCacheTtl: cacheBreakpoints(out, "1h") > 0,
+  });
   return {
     body: signBody(JSON.stringify(out)),
     headers: {
-      "anthropic-beta": messagesBetas(payload),
+      "anthropic-beta": betas.join(","),
+      ...turnHeaders(turn),
       "X-Claude-Code-Session-Id": session,
     },
   };

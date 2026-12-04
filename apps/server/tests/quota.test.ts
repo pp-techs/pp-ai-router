@@ -97,6 +97,26 @@ describe("Kiro usage", () => {
     ).toBeNull();
   });
 
+  it("is not exhausted while bonus or trial credits can still be spent", () => {
+    const spent = (extra: Record<string, unknown>) =>
+      parseKiroUsage({
+        usageBreakdownList: [
+          { resourceType: "CREDIT", currentUsage: 50, usageLimit: 50, ...extra },
+        ],
+        overageConfiguration: { overageStatus: "DISABLED" },
+      })!;
+    const bonus = (status: string, currentUsage: number) => ({
+      bonuses: [{ status, currentUsage, usageLimit: 10 }],
+    });
+    expect(spent(bonus("ACTIVE", 4))).toMatchObject({
+      exhausted: false,
+      windows: [{ label: "Monthly credits" }, { label: "Bonus credits", usedPercent: 40 }],
+    });
+    expect(spent(bonus("ACTIVE", 10)).exhausted).toBe(true);
+    expect(spent(bonus("EXPIRED", 0)).exhausted).toBe(true);
+    expect(spent({ freeTrialInfo: { currentUsage: 1, usageLimit: 10 } }).exhausted).toBe(false);
+  });
+
   it("is exhausted only when the allowance is spent and overage is disabled", () => {
     const spent = {
       usageBreakdownList: [{ resourceType: "CREDIT", currentUsage: 50, usageLimit: 50 }],

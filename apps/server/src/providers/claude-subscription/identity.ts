@@ -59,11 +59,11 @@ const SEARCH_WINDOW = 150;
  * First system block of a Claude Code request: the CLI version, a fingerprint of three characters of
  * the first user turn, and the `cch` placeholder that `signBody` replaces.
  */
-export function billingHeader(firstUserText: string): string {
+export function billingHeader(firstUserText: string, turnFields = ""): string {
   const picked = [4, 7, 20].map((i) => firstUserText[i] ?? "0").join("");
   const version = cliVersion();
   const suffix = sha256(`59cf53e54c78${picked}${version}`).slice(0, 3);
-  return `${BILLING_PREFIX} cc_version=${version}.${suffix}; cc_entrypoint=cli; ${CCH_PLACEHOLDER};`;
+  return `${BILLING_PREFIX} cc_version=${version}.${suffix}; cc_entrypoint=cli; ${CCH_PLACEHOLDER};${turnFields}`;
 }
 
 /**
@@ -87,7 +87,7 @@ export function signBody(body: string): Uint8Array {
 // ---- Session and device ------------------------------------------------------------------------
 
 /** A UUIDv4-shaped id taken from a hash. */
-function uuidFrom(text: string): string {
+export function uuidFrom(text: string): string {
   const h = sha256(text);
   const variant = ((parseInt(h[16]!, 16) & 0x3) | 0x8).toString(16);
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-${variant}${h.slice(17, 20)}-${h.slice(20, 32)}`;
@@ -104,7 +104,7 @@ export const sessionId = (accountKey: string, firstUserText: string) =>
 export function metadataUserId(accountKey: string, session: string, accountUuid?: string): string {
   return JSON.stringify({
     device_id: sha256(`pp-ai-router-claude-device-id-v1\0${accountKey}`),
-    session_id: session,
     ...(accountUuid ? { account_uuid: accountUuid } : {}),
+    session_id: session,
   });
 }

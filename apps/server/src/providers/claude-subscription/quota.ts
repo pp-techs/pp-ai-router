@@ -15,7 +15,7 @@ import {
   normalizeResetAt,
   readQuotaJson,
 } from "../../quota/wire.ts";
-import { ACCOUNT_BETAS } from "./constants.ts";
+import { OAUTH_BETA } from "./constants.ts";
 import { cliUserAgent } from "./identity.ts";
 
 /** Model families the usage endpoint reports a weekly allowance for, by the word in their display name. */
@@ -276,7 +276,7 @@ export async function fetchAnthropicQuota(
         headers: {
           accept: "application/json, text/plain, */*",
           "accept-encoding": "gzip, compress, deflate, br",
-          "anthropic-beta": ACCOUNT_BETAS,
+          "anthropic-beta": OAUTH_BETA,
           "content-type": "application/json",
           connection: "keep-alive",
           "user-agent": cliUserAgent(),

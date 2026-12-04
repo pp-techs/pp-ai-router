@@ -337,6 +337,8 @@ export function toCodexRequest(body: Json): Json {
             call_id: sanitizeCallId(str(call.id)),
             name: fn.name,
             arguments: toolArguments(fn.arguments),
+            // Replayed with its status, as codex-rs does: GPT-6.2 drops reasoning after a call without one.
+            status: "completed",
           });
         }
         break;
