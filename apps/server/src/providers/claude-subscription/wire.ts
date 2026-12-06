@@ -99,6 +99,16 @@ function cacheBreakpoints(payload: Record<string, unknown>, ttl?: string): numbe
 const isThinking = (config: unknown) =>
   isRecord(config) && (config.type === "enabled" || config.type === "adaptive");
 
+/** True for api.anthropic.com (an unset base URL is the default, which is official). */
+function isOfficialApi(baseUrl: string | undefined): boolean {
+  if (baseUrl === undefined) return true;
+  try {
+    return new URL(baseUrl).hostname === "api.anthropic.com";
+  } catch {
+    return false;
+  }
+}
+
 /**
  * A subscription request is a Claude Code request: a billing block (CLI version, fingerprint, signed
  * `cch`) and the Claude Code identity as the first two system blocks, wire-safe tool names everywhere
@@ -107,7 +117,11 @@ const isThinking = (config: unknown) =>
  */
 export function prepareSubscriptionRequest(
   payload: Record<string, unknown>,
-  { token, meta }: { token: string; meta: Readonly<Record<string, string>> },
+  {
+    token,
+    meta,
+    baseUrl,
+  }: { token: string; meta: Readonly<Record<string, string>>; baseUrl?: string },
 ): PreparedRequest {
   const { system, tools, tool_choice: toolChoice, messages } = payload;
   const userSystem = [
@@ -157,8 +171,9 @@ export function prepareSubscriptionRequest(
   out.tools = Array.isArray(tools) ? tools.map(renamed) : [];
   if (toolChoice !== undefined) out.tool_choice = renamed(toolChoice);
   if (history !== undefined) out.messages = history;
-  // The router does not know the id of the response this request follows.
-  if (agent) out.diagnostics = { previous_message_id: null };
+  // The router does not know the id of the response this request follows. Only the first-party API
+  // accepts `diagnostics`; a strict gateway rejects unknown body fields (oh-my-pi 19.4.4, #21756).
+  if (agent && isOfficialApi(baseUrl)) out.diagnostics = { previous_message_id: null };
   if (stream !== undefined) out.stream = stream;
   const betas = claudeCodeBetas({
     model: String(payload.model),

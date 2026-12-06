@@ -83,7 +83,7 @@ export interface AnthropicFlavor extends Pick<
   /** Serialises the translated Messages body, and may rewrite it first. Default: plain JSON. */
   prepare?: (
     payload: Record<string, unknown>,
-    account: { token: string; meta: Readonly<Record<string, string>> },
+    account: { token: string; meta: Readonly<Record<string, string>>; baseUrl: string },
   ) => PreparedRequest;
   /** One resend allowed when a 4xx names a protocol version the flavor has since fixed. */
   retryRejection?: VersionRetry;
@@ -164,7 +164,7 @@ export function createAnthropicAdapter(flavor: AnthropicFlavor): ProviderAdapter
         // Read before the body and headers are built, so a rejection is judged against the version
         // this attempt sent rather than the one the process has since adopted (oh-my-pi 18.18.8).
         const sentVersion = flavor.retryRejection?.requestVersion() ?? "";
-        const prepared = flavor.prepare?.(payload, { token, meta }) ?? {
+        const prepared = flavor.prepare?.(payload, { token, meta, baseUrl }) ?? {
           body: JSON.stringify(payload),
         };
         const answer = await fetch(url, {
