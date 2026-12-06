@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 <!-- `bun run version-packages` adds each release's section from its changesets; edit it in the Version Packages PR. -->
 
+## [0.33.0] — 2026-12-06
+
+Smarter key groups. Add or remove many keys at once (Manage keys, or pick keys while creating a group; `PUT /admin/key-groups/:id/members`), and move a key to a group from its row menu. Limits can be edited in place (`PATCH /admin/limits/:id`). A group can restrict allowed models for all its keys on top of each key's own list. The keys table now shows what a key inherits: the group name, the group's allowed models, and the group's limits (an "each key" limit shows that key's own usage), and a key counts as limit-reached when a group limit is spent.
+
 ## [0.32.0] — 2026-12-06
 
 Key group limits now have a `sharing` mode: `pool` (default, one total shared by every key in the group) or `each` (every member key gets the limit on its own usage). The group view shows the busiest key for an `each` limit; the 429 body and `/me/info` carry `sharing`.
