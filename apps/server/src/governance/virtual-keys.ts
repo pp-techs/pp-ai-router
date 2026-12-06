@@ -11,6 +11,14 @@ export interface VirtualKey {
   allowedModels: string[] | null;
   expiresAt: number | null;
   enabled: boolean;
+  /** The group whose limits this key shares; null = ungrouped. */
+  groupId: string | null;
+  createdAt: number;
+}
+
+export interface KeyGroup {
+  id: string;
+  name: string;
   createdAt: number;
 }
 
@@ -21,6 +29,7 @@ interface KeyRow {
   allowed_models: string | null;
   expires_at: number | null;
   enabled: number;
+  group_id: string | null;
   created_at: number;
 }
 
@@ -31,6 +40,7 @@ const toKey = (r: KeyRow): VirtualKey => ({
   allowedModels: r.allowed_models === null ? null : (JSON.parse(r.allowed_models) as string[]),
   expiresAt: r.expires_at,
   enabled: r.enabled === 1,
+  groupId: r.group_id,
   createdAt: r.created_at,
 });
 
@@ -38,6 +48,7 @@ export interface NewKey {
   name: string;
   allowedModels?: string[] | null | undefined;
   expiresAt?: number | null | undefined;
+  groupId?: string | null | undefined;
 }
 
 export interface NewLimit {
@@ -62,8 +73,8 @@ export class VirtualKeyStore {
     const id = randomUUID();
     this.#db
       .prepare(
-        `INSERT INTO virtual_keys (id, name, key_hash, key_prefix, allowed_models, expires_at, enabled, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, 1, ?)`,
+        `INSERT INTO virtual_keys (id, name, key_hash, key_prefix, allowed_models, expires_at, enabled, group_id, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?)`,
       )
       .run(
         id,
@@ -72,6 +83,7 @@ export class VirtualKeyStore {
         prefix,
         input.allowedModels ? JSON.stringify(input.allowedModels) : null,
         input.expiresAt ?? null,
+        input.groupId ?? null,
         now,
       );
     return { key: this.get(id)!, plaintext };
@@ -101,20 +113,23 @@ export class VirtualKeyStore {
 
   update(
     id: string,
-    patch: Partial<Pick<VirtualKey, "name" | "allowedModels" | "expiresAt" | "enabled">>,
+    patch: Partial<
+      Pick<VirtualKey, "name" | "allowedModels" | "expiresAt" | "enabled" | "groupId">
+    >,
   ): VirtualKey | undefined {
     const current = this.get(id);
     if (!current) return undefined;
     const next = { ...current, ...patch };
     this.#db
       .prepare(
-        "UPDATE virtual_keys SET name = ?, allowed_models = ?, expires_at = ?, enabled = ? WHERE id = ?",
+        "UPDATE virtual_keys SET name = ?, allowed_models = ?, expires_at = ?, enabled = ?, group_id = ? WHERE id = ?",
       )
       .run(
         next.name,
         next.allowedModels ? JSON.stringify(next.allowedModels) : null,
         next.expiresAt,
         next.enabled ? 1 : 0,
+        next.groupId,
         id,
       );
     return this.get(id);
@@ -147,6 +162,71 @@ export class VirtualKeyStore {
     return this.#db.prepare("DELETE FROM limits WHERE id = ?").run(id).changes > 0;
   }
 }
+
+export class KeyGroupStore {
+  readonly #db: Db;
+
+  constructor(db: Db) {
+    this.#db = db;
+  }
+
+  create(name: string, now: number): KeyGroup {
+    const id = randomUUID();
+    this.#db
+      .prepare("INSERT INTO key_groups (id, name, created_at) VALUES (?, ?, ?)")
+      .run(id, name, now);
+    return this.get(id)!;
+  }
+
+  get(id: string): KeyGroup | undefined {
+    const row = one<GroupRow>(this.#db.prepare("SELECT * FROM key_groups WHERE id = ?"), id);
+    return row && toGroup(row);
+  }
+
+  list(): KeyGroup[] {
+    return all<GroupRow>(
+      this.#db.prepare("SELECT * FROM key_groups ORDER BY name COLLATE NOCASE"),
+    ).map(toGroup);
+  }
+
+  /** Member keys, newest first. */
+  members(id: string): VirtualKey[] {
+    return all<KeyRow>(
+      this.#db.prepare("SELECT * FROM virtual_keys WHERE group_id = ? ORDER BY created_at DESC"),
+      id,
+    ).map(toKey);
+  }
+
+  rename(id: string, name: string): KeyGroup | undefined {
+    const changed = this.#db
+      .prepare("UPDATE key_groups SET name = ? WHERE id = ?")
+      .run(name, id).changes;
+    return changed > 0 ? this.get(id) : undefined;
+  }
+
+  /** Its keys become ungrouped and keep their own limits; the group's limits go with it. */
+  delete(id: string): boolean {
+    return this.#db.prepare("DELETE FROM key_groups WHERE id = ?").run(id).changes > 0;
+  }
+
+  addLimit(groupId: string, input: NewLimit, now: number): Limit {
+    const id = randomUUID();
+    this.#db
+      .prepare(
+        "INSERT INTO limits (id, group_id, metric, window_sec, mode, max_value, model, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+      )
+      .run(id, groupId, input.metric, input.windowSec, input.mode, input.max, input.model, now);
+    return toLimit(one(this.#db.prepare("SELECT * FROM limits WHERE id = ?"), id)!);
+  }
+}
+
+interface GroupRow {
+  id: string;
+  name: string;
+  created_at: number;
+}
+
+const toGroup = (r: GroupRow): KeyGroup => ({ id: r.id, name: r.name, createdAt: r.created_at });
 
 export function isModelAllowed(key: VirtualKey, model: string): boolean {
   return key.allowedModels === null || matchesAny(key.allowedModels, model);

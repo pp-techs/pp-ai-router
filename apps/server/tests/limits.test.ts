@@ -16,6 +16,7 @@ function setup() {
 const limit = (keyId: string, over: Partial<Limit>): Limit => ({
   id: "l",
   keyId,
+  groupId: null,
   metric: "usd",
   windowSec: 3600,
   mode: "fixed",

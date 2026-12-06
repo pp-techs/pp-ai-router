@@ -11,6 +11,7 @@ import { AddLimitModal } from "./add-limit-dialog";
 import { CreateKeyModal } from "./create-key-dialog";
 import { CreatedKeyModal } from "./created-key-dialog";
 import { EditKeyModal } from "./edit-key-dialog";
+import { GroupsPanel } from "./groups-panel";
 import { KeysTable } from "./keys-table";
 
 export function KeysPage() {
@@ -18,8 +19,11 @@ export function KeysPage() {
   const queryClient = useQueryClient();
   const keys = useQuery({ queryKey: qk.keys, queryFn: api.keys, refetchInterval: 10_000 });
 
+  const groups = useQuery({ queryKey: qk.keyGroups, queryFn: api.keyGroups });
+  const groupNames = new Map((groups.data ?? []).map((g) => [g.id, g.name]));
+
   const remove = useAction(api.deleteKey, {
-    invalidate: [qk.keys],
+    invalidate: [qk.keys, qk.keyGroups],
     inline: true,
     success: "API key deleted.",
   });
@@ -80,9 +84,12 @@ export function KeysPage() {
           <Panel flush>
             <KeysTable
               keys={list}
+              groupNames={groupNames}
               onEdit={(k) => void EditKeyModal.show({ apiKey: k })}
               onRotate={(k) => void rotateKey(k)}
-              onAddLimit={(k) => void AddLimitModal.show({ apiKey: k })}
+              onAddLimit={(k) =>
+                void AddLimitModal.show({ owner: { kind: "key", id: k.id, name: k.name } })
+              }
               onDelete={(k) =>
                 void ConfirmModal.show({
                   title: `Delete ${k.name}?`,
@@ -96,6 +103,7 @@ export function KeysPage() {
           </Panel>
         )}
       </QueryBoundary>
+      <GroupsPanel keys={keys.data ?? []} />
     </>
   );
 }

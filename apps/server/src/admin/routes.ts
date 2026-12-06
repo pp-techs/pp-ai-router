@@ -7,12 +7,18 @@ import { all, one, transaction, type Db } from "../db/database.ts";
 import { HttpError } from "../errors.ts";
 import {
   limitView,
+  listGroupLimits,
   listLimits,
   METRICS,
   parseWindow,
   type UsageMeter,
 } from "../governance/limits.ts";
-import type { VirtualKey, VirtualKeyStore } from "../governance/virtual-keys.ts";
+import {
+  KeyGroupStore,
+  type KeyGroup,
+  type VirtualKey,
+  type VirtualKeyStore,
+} from "../governance/virtual-keys.ts";
 import type { CredentialPool } from "../pool/pool.ts";
 import { STRATEGIES } from "../pool/selectors.ts";
 import type { PricingStore } from "../pricing/store.ts";
@@ -149,13 +155,21 @@ const keyCreate = z.strictObject({
   allowed_models: globs.default(null),
   expires_at: z.number().int().positive().nullable().default(null),
   limits: z.array(limitInput).max(20).default([]),
+  group_id: z.string().min(1).nullable().default(null),
 });
+const groupName = z.string().trim().min(1).max(100);
+const groupCreate = z.strictObject({
+  name: groupName,
+  limits: z.array(limitInput).max(20).default([]),
+});
+const groupPatch = z.strictObject({ name: groupName });
 const keyPatch = z
   .strictObject({
     name: z.string().min(1).max(100),
     allowed_models: globs,
     expires_at: z.number().int().positive().nullable(),
     enabled: z.boolean(),
+    group_id: z.string().min(1).nullable(),
   })
   .partial();
 
@@ -235,6 +249,7 @@ export function createAdminApp(deps: AdminDeps): Hono {
     await next();
   });
 
+  const groups = new KeyGroupStore(db);
   const notFound = (what: string) => new HttpError(404, "not_found", `${what} not found.`);
   const keyView = (k: VirtualKey) => ({
     id: k.id,
@@ -243,9 +258,27 @@ export function createAdminApp(deps: AdminDeps): Hono {
     allowed_models: k.allowedModels,
     expires_at: k.expiresAt,
     enabled: k.enabled,
+    group_id: k.groupId,
     created_at: k.createdAt,
     limits: listLimits(db, k.id).map((l) => limitView(meter, l, now())),
   });
+
+  const groupView = (g: KeyGroup) => ({
+    id: g.id,
+    name: g.name,
+    created_at: g.createdAt,
+    key_ids: groups.members(g.id).map((k) => k.id),
+    limits: listGroupLimits(db, g.id).map((l) => limitView(meter, l, now())),
+  });
+  const requireGroup = (id: string | null | undefined) => {
+    if (id != null && !groups.get(id))
+      throw new HttpError(400, "invalid_request", `Key group "${id}" does not exist.`);
+  };
+  const ipOf = (c: Context) => c.req.header("x-forwarded-for")?.split(",")[0]?.trim() ?? null;
+  const uniqueName = (name: string, exceptId?: string) => {
+    if (groups.list().some((g) => g.id !== exceptId && g.name.toLowerCase() === name.toLowerCase()))
+      throw new HttpError(409, "conflict", `A key group named "${name}" already exists.`);
+  };
 
   // ---- audit logs -----------------------------------------------------------------------
   app.get("/audit-logs", (c) => {
@@ -939,8 +972,14 @@ export function createAdminApp(deps: AdminDeps): Hono {
   app.post("/keys", async (c) => {
     const b = await parse(c, keyCreate);
     const limits = b.limits.map(parseLimit); // validate everything before writing anything
+    requireGroup(b.group_id);
     const { key, plaintext } = keys.create(
-      { name: b.name, allowedModels: b.allowed_models, expiresAt: b.expires_at },
+      {
+        name: b.name,
+        allowedModels: b.allowed_models,
+        expiresAt: b.expires_at,
+        groupId: b.group_id,
+      },
       now(),
     );
     for (const l of limits) keys.addLimit(key.id, l, now());
@@ -953,7 +992,12 @@ export function createAdminApp(deps: AdminDeps): Hono {
       status: "success",
       statusCode: 201,
       ip: c.req.header("x-forwarded-for")?.split(",")[0]?.trim() ?? null,
-      details: { name: b.name, allowed_models: b.allowed_models, expires_at: b.expires_at },
+      details: {
+        name: b.name,
+        allowed_models: b.allowed_models,
+        expires_at: b.expires_at,
+        group_id: b.group_id,
+      },
     });
     return c.json({ ...keyView(key), key: plaintext }, 201);
   });
@@ -971,6 +1015,10 @@ export function createAdminApp(deps: AdminDeps): Hono {
     if (b.allowed_models !== undefined) patch.allowedModels = b.allowed_models;
     if (b.expires_at !== undefined) patch.expiresAt = b.expires_at;
     if (b.enabled !== undefined) patch.enabled = b.enabled;
+    if (b.group_id !== undefined) {
+      requireGroup(b.group_id);
+      patch.groupId = b.group_id;
+    }
     const key = keys.update(c.req.param("id"), patch);
     if (!key) throw notFound("Key");
     audit?.record({
@@ -1049,6 +1097,78 @@ export function createAdminApp(deps: AdminDeps): Hono {
       ip: c.req.header("x-forwarded-for")?.split(",")[0]?.trim() ?? null,
     });
     return c.body(null, 204);
+  });
+
+  // ---- key groups ------------------------------------------------------------------------
+  // A group limit is shared: it sums the usage of every key in the group.
+  const groupAudit = (
+    c: Context,
+    action: string,
+    id: string,
+    statusCode: number,
+    details?: object,
+  ) =>
+    audit?.record({
+      category: "admin",
+      action,
+      actor: "admin",
+      targetType: "key_group",
+      targetId: id,
+      status: "success",
+      statusCode,
+      ip: ipOf(c),
+      ...(details && { details: details as Record<string, unknown> }),
+    });
+
+  app.get("/key-groups", (c) => c.json({ data: groups.list().map(groupView) }));
+
+  app.post("/key-groups", async (c) => {
+    const b = await parse(c, groupCreate);
+    const limits = b.limits.map(parseLimit);
+    uniqueName(b.name);
+    const group = groups.create(b.name, now());
+    for (const l of limits) groups.addLimit(group.id, l, now());
+    groupAudit(c, "key_group.create", group.id, 201, { name: group.name });
+    return c.json(groupView(group), 201);
+  });
+
+  app.get("/key-groups/:id", (c) => {
+    const group = groups.get(c.req.param("id"));
+    if (!group) throw notFound("Key group");
+    return c.json(groupView(group));
+  });
+
+  app.patch("/key-groups/:id", async (c) => {
+    const b = await parse(c, groupPatch);
+    uniqueName(b.name, c.req.param("id"));
+    const group = groups.rename(c.req.param("id"), b.name);
+    if (!group) throw notFound("Key group");
+    groupAudit(c, "key_group.update", group.id, 200, { name: group.name });
+    return c.json(groupView(group));
+  });
+
+  app.delete("/key-groups/:id", (c) => {
+    if (!groups.delete(c.req.param("id"))) throw notFound("Key group");
+    groupAudit(c, "key_group.delete", c.req.param("id"), 204);
+    return c.body(null, 204);
+  });
+
+  app.post("/key-groups/:id/limits", async (c) => {
+    const group = groups.get(c.req.param("id"));
+    if (!group) throw notFound("Key group");
+    const limit = groups.addLimit(group.id, parseLimit(await parse(c, limitInput)), now());
+    audit?.record({
+      category: "admin",
+      action: "limit.create",
+      actor: "admin",
+      targetType: "limit",
+      targetId: limit.id,
+      status: "success",
+      statusCode: 201,
+      ip: ipOf(c),
+      details: { group_id: group.id, metric: limit.metric, max: limit.max, model: limit.model },
+    });
+    return c.json(limitView(meter, limit, now()), 201);
   });
 
   // ---- usage -----------------------------------------------------------------------------

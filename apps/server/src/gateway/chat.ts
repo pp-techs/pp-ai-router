@@ -2,7 +2,7 @@ import type { Context } from "hono";
 import * as z from "zod";
 import type { Config } from "../config.ts";
 import { errorBody, HttpError } from "../errors.ts";
-import { formatWindow, listLimits, type UsageMeter } from "../governance/limits.ts";
+import { formatWindow, listEffectiveLimits, type UsageMeter } from "../governance/limits.ts";
 import {
   isModelAllowed,
   type VirtualKey,
@@ -124,7 +124,7 @@ export function createPipeline(deps: GatewayDeps): Pipeline {
       );
     }
     const exceeded = deps.meter.firstExceeded(
-      listLimits(deps.db, key.id),
+      listEffectiveLimits(deps.db, key),
       startedAt,
       requestedModel,
     );
@@ -133,10 +133,11 @@ export function createPipeline(deps: GatewayDeps): Pipeline {
       throw new HttpError(
         429,
         "limit_exceeded",
-        `Key limit reached: ${limit.metric} ${used} / ${limit.max} per ${formatWindow(limit.windowSec)}${limit.model === null ? "" : ` for ${limit.model}`}.`,
+        `${limit.groupId === null ? "Key" : "Key group"} limit reached: ${limit.metric} ${used} / ${limit.max} per ${formatWindow(limit.windowSec)}${limit.model === null ? "" : ` for ${limit.model}`}.`,
         {
           limit: {
             id: limit.id,
+            scope: limit.groupId === null ? "key" : "group",
             metric: limit.metric,
             window: formatWindow(limit.windowSec),
             mode: limit.mode,

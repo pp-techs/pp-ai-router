@@ -14,17 +14,19 @@ import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { fromDatetimeLocal, parseList } from "@/lib/input";
 import { emptyLimitDraft, validateLimit, type LimitDraft } from "@/lib/limits";
+import { GroupSelect } from "./group-select";
 import { LimitFields } from "./limit-fields";
 
 function CreateKeyForm({ onDone }: { onDone: (key: CreatedKey | null) => void }) {
   const [name, setName] = useState("");
   const [models, setModels] = useState("");
   const [expiry, setExpiry] = useState("");
+  const [groupId, setGroupId] = useState<string | null>(null);
   const [limits, setLimits] = useState<LimitDraft[]>([]);
   const [limitErrors, setLimitErrors] = useState<(string | null)[]>([]);
 
   const create = useAction(api.createKey, {
-    invalidate: [qk.keys],
+    invalidate: [qk.keys, qk.keyGroups],
     inline: true,
     onSuccess: onDone,
   });
@@ -38,6 +40,7 @@ function CreateKeyForm({ onDone }: { onDone: (key: CreatedKey | null) => void })
       name: name.trim(),
       allowed_models: parseList(models),
       expires_at: fromDatetimeLocal(expiry),
+      group_id: groupId,
       limits: results.flatMap((r): LimitInput[] => (r.ok ? [r.limit] : [])),
     });
   }
@@ -64,6 +67,7 @@ function CreateKeyForm({ onDone }: { onDone: (key: CreatedKey | null) => void })
       >
         <Input value={models} placeholder="*" onChange={(e) => setModels(e.target.value)} />
       </FormField>
+      <GroupSelect value={groupId} onChange={setGroupId} />
 
       <FieldSet>
         <FieldLegend variant="label">Limits</FieldLegend>

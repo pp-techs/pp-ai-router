@@ -9,13 +9,17 @@ export function KeyCard({ info }: { info: KeyInfo }) {
   const now = Date.now();
   const facts = [
     ["Allowed models", info.allowed_models ? formatList(info.allowed_models) : "Any"],
+    ...(info.group === null ? [] : ([["Group", info.group]] as const)),
     ["Created", formatDateTime(info.created_at)],
     ["Expires", info.expires_at === null ? "Never" : formatDateTime(info.expires_at)],
   ] as const;
 
   return (
     <div className="grid gap-6 lg:grid-cols-2">
-      <Panel title="Limits" description="Spend and rate limits set on this key.">
+      <Panel
+        title="Limits"
+        description="Spend and rate limits set on this key or shared with its group."
+      >
         {info.limits.length === 0 ? (
           <p className="text-muted-foreground">No limits: this key is unrestricted.</p>
         ) : (

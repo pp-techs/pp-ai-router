@@ -151,6 +151,8 @@ export interface LimitInput {
 
 export interface Limit extends LimitInput {
   id: string;
+  /** `group` limits are shared by every key of a key group. */
+  scope: "key" | "group";
   used: number;
   resets_at: number | null;
 }
@@ -162,7 +164,10 @@ export interface VirtualKey {
   allowed_models: string[] | null;
   expires_at: number | null;
   enabled: boolean;
+  /** Key group whose limits this key shares; null = ungrouped. */
+  group_id: string | null;
   created_at: number;
+  /** The key's own limits; its group's limits are listed on the group. */
   limits: Limit[];
 }
 
@@ -170,6 +175,7 @@ export interface KeyCreate {
   name: string;
   allowed_models: string[] | null;
   expires_at: number | null;
+  group_id: string | null;
   limits: LimitInput[];
 }
 
@@ -178,6 +184,20 @@ export interface KeyPatch {
   allowed_models?: string[] | null;
   expires_at?: number | null;
   enabled?: boolean;
+  group_id?: string | null;
+}
+
+export interface KeyGroup {
+  id: string;
+  name: string;
+  created_at: number;
+  key_ids: string[];
+  limits: Limit[];
+}
+
+export interface KeyGroupCreate {
+  name: string;
+  limits: LimitInput[];
 }
 
 export type CreatedKey = VirtualKey & { key: string };
@@ -191,6 +211,9 @@ export interface KeyInfo {
   allowed_models: string[] | null;
   expires_at: number | null;
   created_at: number;
+  /** Name of the key group, when the key belongs to one. */
+  group: string | null;
+  /** The key's own limits followed by its group's. */
   limits: Limit[];
 }
 

@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
+import { GroupSelect } from "./group-select";
 import { formatList, fromDatetimeLocal, parseList, toDatetimeLocal } from "@/lib/input";
 
 type Props = { apiKey: VirtualKey };
@@ -17,10 +18,11 @@ type Props = { apiKey: VirtualKey };
 function EditKeyForm({ apiKey, onDone }: { apiKey: VirtualKey; onDone: (saved: boolean) => void }) {
   const [name, setName] = useState(apiKey.name);
   const [models, setModels] = useState(formatList(apiKey.allowed_models));
+  const [groupId, setGroupId] = useState(apiKey.group_id);
   const [expiry, setExpiry] = useState(toDatetimeLocal(apiKey.expires_at));
 
   const save = useAction((patch: KeyPatch) => api.updateKey(apiKey.id, patch), {
-    invalidate: [qk.keys],
+    invalidate: [qk.keys, qk.keyGroups],
     inline: true,
     success: "API key updated.",
     onSuccess: () => onDone(true),
@@ -32,6 +34,7 @@ function EditKeyForm({ apiKey, onDone }: { apiKey: VirtualKey; onDone: (saved: b
       name: name.trim(),
       allowed_models: parseList(models),
       expires_at: fromDatetimeLocal(expiry),
+      group_id: groupId,
     });
   }
 
@@ -57,6 +60,7 @@ function EditKeyForm({ apiKey, onDone }: { apiKey: VirtualKey; onDone: (saved: b
       >
         <Input value={models} placeholder="*" onChange={(e) => setModels(e.target.value)} />
       </FormField>
+      <GroupSelect value={groupId} onChange={setGroupId} />
       <FormError error={save.error} />
       <DialogFooter>
         <Button type="button" variant="outline" onClick={() => onDone(false)}>

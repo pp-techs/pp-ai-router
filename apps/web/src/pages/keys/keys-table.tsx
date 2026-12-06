@@ -27,6 +27,7 @@ import { usedFraction } from "@/lib/limits";
 
 function KeyRow({
   apiKey,
+  groupName,
   now,
   onEdit,
   onRotate,
@@ -34,6 +35,7 @@ function KeyRow({
   onDelete,
 }: {
   apiKey: VirtualKey;
+  groupName: string | undefined;
   now: number;
   onEdit: () => void;
   onRotate: () => void;
@@ -69,6 +71,7 @@ function KeyRow({
               {apiKey.enabled ? "enabled" : "disabled"}
             </StatusBadge>
           )}
+          {groupName !== undefined && <StatusBadge tone="neutral">group: {groupName}</StatusBadge>}
           {limitReached && <StatusBadge tone="danger">limit reached</StatusBadge>}
         </div>
       </TableCell>
@@ -134,12 +137,15 @@ function KeyRow({
 
 export function KeysTable({
   keys,
+  groupNames,
   onEdit,
   onRotate,
   onAddLimit,
   onDelete,
 }: {
   keys: VirtualKey[];
+  /** Key group names by id. */
+  groupNames: ReadonlyMap<string, string>;
   onEdit: (key: VirtualKey) => void;
   onRotate: (key: VirtualKey) => void;
   onAddLimit: (key: VirtualKey) => void;
@@ -166,6 +172,7 @@ export function KeysTable({
           <KeyRow
             key={k.id}
             apiKey={k}
+            groupName={k.group_id === null ? undefined : groupNames.get(k.group_id)}
             now={now}
             onEdit={() => onEdit(k)}
             onRotate={() => onRotate(k)}

@@ -14,7 +14,10 @@ export type LimitMode = "fixed" | "rolling";
 
 export interface Limit {
   id: string;
-  keyId: string;
+  /** Set for a limit on one key; null for a group limit. */
+  keyId: string | null;
+  /** Set for a limit shared by every key of a group; null for a key limit. */
+  groupId: string | null;
   metric: Metric;
   /** null = lifetime total. */
   windowSec: number | null;
@@ -105,6 +108,8 @@ export class UsageMeter {
   readonly #db: Db;
   readonly #sum: StatementSync;
   readonly #sumByModel: StatementSync;
+  readonly #sumGroup: StatementSync;
+  readonly #sumGroupByModel: StatementSync;
   readonly #upsert: StatementSync;
   readonly #upsertModel: StatementSync;
 
@@ -119,6 +124,18 @@ export class UsageMeter {
       `SELECT model, SUM(requests) AS requests, SUM(input_tokens) AS input_tokens,
               SUM(output_tokens) AS output_tokens, SUM(cost_usd) AS cost_usd
          FROM usage_model_buckets WHERE key_id = ? AND granularity = ? AND bucket_start >= ?
+        GROUP BY model`,
+    );
+    const members = "key_id IN (SELECT id FROM virtual_keys WHERE group_id = ?)";
+    this.#sumGroup = db.prepare(
+      `SELECT COALESCE(SUM(requests), 0) AS requests, COALESCE(SUM(input_tokens), 0) AS input_tokens,
+              COALESCE(SUM(output_tokens), 0) AS output_tokens, COALESCE(SUM(cost_usd), 0) AS cost_usd
+         FROM usage_buckets WHERE ${members} AND granularity = ? AND bucket_start >= ?`,
+    );
+    this.#sumGroupByModel = db.prepare(
+      `SELECT model, SUM(requests) AS requests, SUM(input_tokens) AS input_tokens,
+              SUM(output_tokens) AS output_tokens, SUM(cost_usd) AS cost_usd
+         FROM usage_model_buckets WHERE ${members} AND granularity = ? AND bucket_start >= ?
         GROUP BY model`,
     );
     this.#upsert = db.prepare(
@@ -171,18 +188,23 @@ export class UsageMeter {
         from = Math.floor((nowSec - limit.windowSec) / g) * g;
       }
     }
+    // A group limit sums the usage of every key currently in the group.
+    const [owner, sum, sumByModel] =
+      limit.groupId !== null
+        ? ([limit.groupId, this.#sumGroup, this.#sumGroupByModel] as const)
+        : ([limit.keyId!, this.#sum, this.#sumByModel] as const);
     const row =
       limit.model === null
-        ? (one<SumRow>(this.#sum, limit.keyId, g, from) ?? emptySum())
-        : this.#sumModels(limit.keyId, limit.model, g, from);
+        ? (one<SumRow>(sum, owner, g, from) ?? emptySum())
+        : this.#sumModels(sumByModel, owner, limit.model, g, from);
     return { limit, used: pick(row, limit.metric), resetsAt };
   }
 
   /** Usage of every model matching `pattern`: grouped in SQL, matched with the same glob as `allowed_models`. */
-  #sumModels(keyId: string, pattern: string, g: number, from: number): SumRow {
+  #sumModels(stmt: StatementSync, owner: string, pattern: string, g: number, from: number): SumRow {
     const matches = globToRegExp(pattern);
     const total = emptySum();
-    for (const row of all<SumRow & { model: string }>(this.#sumByModel, keyId, g, from)) {
+    for (const row of all<SumRow & { model: string }>(stmt, owner, g, from)) {
       if (!matches.test(row.model)) continue;
       total.requests += row.requests;
       total.input_tokens += row.input_tokens;
@@ -205,7 +227,8 @@ export class UsageMeter {
 
 interface LimitRow {
   id: string;
-  key_id: string;
+  key_id: string | null;
+  group_id: string | null;
   metric: Metric;
   window_sec: number | null;
   mode: LimitMode;
@@ -216,6 +239,7 @@ interface LimitRow {
 export const toLimit = (r: LimitRow): Limit => ({
   id: r.id,
   keyId: r.key_id,
+  groupId: r.group_id,
   metric: r.metric,
   windowSec: r.window_sec,
   mode: r.mode,
@@ -230,11 +254,25 @@ export function listLimits(db: Db, keyId: string): Limit[] {
   ).map(toLimit);
 }
 
+export function listGroupLimits(db: Db, groupId: string): Limit[] {
+  return all<LimitRow>(
+    db.prepare("SELECT * FROM limits WHERE group_id = ? ORDER BY created_at, id"),
+    groupId,
+  ).map(toLimit);
+}
+
+/** Every limit that governs a key: its own, then those of its group. */
+export function listEffectiveLimits(db: Db, key: { id: string; groupId: string | null }): Limit[] {
+  const own = listLimits(db, key.id);
+  return key.groupId === null ? own : [...own, ...listGroupLimits(db, key.groupId)];
+}
+
 /** Wire shape of a limit with its current consumption. */
 export function limitView(meter: UsageMeter, l: Limit, nowMs: number) {
   const s = meter.status(l, nowMs);
   return {
     id: l.id,
+    scope: l.groupId === null ? ("key" as const) : ("group" as const),
     metric: l.metric,
     window: formatWindow(l.windowSec),
     mode: l.mode,
