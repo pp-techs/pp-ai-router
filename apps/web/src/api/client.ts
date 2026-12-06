@@ -10,6 +10,8 @@ import type {
   CredentialPatch,
   CustomModelInput,
   KeyCreate,
+  KeyGroup,
+  KeyGroupCreate,
   KeyPatch,
   KeyInfo,
   KeyUsageEvent,
@@ -133,6 +135,14 @@ export const api = {
   deleteKey: (keyId: string) => request<void>("DELETE", `/admin/keys/${id(keyId)}`),
   addLimit: (keyId: string, body: LimitInput) =>
     request<Limit>("POST", `/admin/keys/${id(keyId)}/limits`, { body }),
+  keyGroups: () => unwrap(request<List<KeyGroup>>("GET", "/admin/key-groups")),
+  createKeyGroup: (body: KeyGroupCreate) =>
+    request<KeyGroup>("POST", "/admin/key-groups", { body }),
+  renameKeyGroup: (groupId: string, name: string) =>
+    request<KeyGroup>("PATCH", `/admin/key-groups/${id(groupId)}`, { body: { name } }),
+  deleteKeyGroup: (groupId: string) => request<void>("DELETE", `/admin/key-groups/${id(groupId)}`),
+  addGroupLimit: (groupId: string, body: LimitInput) =>
+    request<Limit>("POST", `/admin/key-groups/${id(groupId)}/limits`, { body }),
   deleteLimit: (limitId: string) => request<void>("DELETE", `/admin/limits/${id(limitId)}`),
 
   usage: (filter: UsageFilter) =>

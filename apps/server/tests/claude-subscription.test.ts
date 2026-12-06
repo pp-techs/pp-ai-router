@@ -18,6 +18,7 @@ import {
 } from "../src/providers/claude-subscription/constants.ts";
 import { claudeCodeBetas } from "../src/providers/claude-subscription/betas.ts";
 import { cliVersion } from "../src/providers/claude-subscription/identity.ts";
+import { prepareSubscriptionRequest } from "../src/providers/claude-subscription/wire.ts";
 import { createClaudeSubscriptionOAuth } from "../src/providers/claude-subscription/oauth.ts";
 import {
   modelScope,
@@ -352,7 +353,25 @@ describe("requests", () => {
     expect(sent[0]!.headers.get("x-claude-code-request-class")).toBe("auxiliary");
     expect(sent[0]!.body).not.toHaveProperty("diagnostics");
     expect(sent[1]!.headers.get("x-claude-code-request-class")).toBe("main");
-    expect(sent[1]!.body).toHaveProperty("diagnostics", { previous_message_id: null });
+    // The fake runs on localhost, a custom base URL: strict gateways reject `diagnostics`.
+    expect(sent[1]!.body).not.toHaveProperty("diagnostics");
+  });
+
+  it("sends diagnostics on agent requests to the first-party API only", () => {
+    const payload = {
+      model: "claude-sonnet-4-5",
+      messages: [{ role: "user", content: "hi" }],
+      tools: [{ name: "t" }],
+    };
+    const body = (baseUrl?: string) => {
+      const sent = prepareSubscriptionRequest(payload, { token: "t", meta: {}, baseUrl }).body;
+      return JSON.parse(typeof sent === "string" ? sent : new TextDecoder().decode(sent));
+    };
+    expect(body("https://api.anthropic.com/v1")).toHaveProperty("diagnostics", {
+      previous_message_id: null,
+    });
+    expect(body()).toHaveProperty("diagnostics");
+    expect(body("http://localhost:4000/v1")).not.toHaveProperty("diagnostics");
   });
 
   it("lists the betas in Claude Code's order, by what the model supports", () => {

@@ -2,7 +2,7 @@ import { createModal } from "@buiducnhat/better-modal";
 import { useState, type FormEvent } from "react";
 import { api } from "@/api/client";
 import { qk, useAction } from "@/api/queries";
-import type { LimitInput, VirtualKey } from "@/api/types";
+import type { LimitInput } from "@/api/types";
 import { FormError } from "@/components/form-error";
 import { ModalDialog } from "@/components/modal-dialog";
 import { Button } from "@/components/ui/button";
@@ -11,23 +11,28 @@ import { Spinner } from "@/components/ui/spinner";
 import { emptyLimitDraft, validateLimit } from "@/lib/limits";
 import { LimitFields } from "./limit-fields";
 
-type Props = { apiKey: VirtualKey };
+/** What the limit is added to: one key, or a key group (shared by its members). */
+type Props = { owner: { kind: "key" | "group"; id: string; name: string } };
 
 function AddLimitForm({
-  apiKey,
+  owner,
   onDone,
 }: {
-  apiKey: VirtualKey;
+  owner: Props["owner"];
   onDone: (added: boolean) => void;
 }) {
   const [draft, setDraft] = useState(emptyLimitDraft);
   const [problem, setProblem] = useState<string | null>(null);
-  const add = useAction((limit: LimitInput) => api.addLimit(apiKey.id, limit), {
-    invalidate: [qk.keys],
-    inline: true,
-    success: "Limit added.",
-    onSuccess: () => onDone(true),
-  });
+  const add = useAction(
+    (limit: LimitInput) =>
+      owner.kind === "group" ? api.addGroupLimit(owner.id, limit) : api.addLimit(owner.id, limit),
+    {
+      invalidate: [qk.keys, qk.keyGroups],
+      inline: true,
+      success: "Limit added.",
+      onSuccess: () => onDone(true),
+    },
+  );
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -54,14 +59,18 @@ function AddLimitForm({
 }
 
 /** Resolves `true` once the limit was added, `false` if dismissed. */
-export const AddLimitModal = createModal<Props, boolean>("add-limit", ({ apiKey, modal }) => (
+export const AddLimitModal = createModal<Props, boolean>("add-limit", ({ owner, modal }) => (
   <ModalDialog
     modal={modal}
     dismissed={false}
-    title={`Add limit to ${apiKey.name}`}
-    description="Cap spend or usage for this key, overall or for specific models, over a fixed or rolling window."
+    title={`Add limit to ${owner.name}`}
+    description={
+      owner.kind === "group"
+        ? "Cap spend or usage shared by every key in this group, overall or for specific models."
+        : "Cap spend or usage for this key, overall or for specific models, over a fixed or rolling window."
+    }
     wide
   >
-    <AddLimitForm apiKey={apiKey} onDone={modal.resolve} />
+    <AddLimitForm owner={owner} onDone={modal.resolve} />
   </ModalDialog>
 ));

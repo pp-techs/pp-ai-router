@@ -19,6 +19,7 @@ export const qk = {
   oauthSession: (sessionId: string) => ["oauth-session", sessionId] as const,
   aliases: ["aliases"] as const,
   keys: ["keys"] as const,
+  keyGroups: ["key-groups"] as const,
   usage: (filter: UsageFilter, range?: string) => ["usage", "events", range ?? "", filter] as const,
   usageEvents: ["usage", "events"] as const,
   usageSummary: (group: UsageGroup, range: string, filter: UsageQuery = {}) =>

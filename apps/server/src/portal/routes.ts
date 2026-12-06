@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import type { Db } from "../db/database.ts";
 import { HttpError } from "../errors.ts";
-import { limitView, listLimits, type UsageMeter } from "../governance/limits.ts";
+import { limitView, listEffectiveLimits, type UsageMeter } from "../governance/limits.ts";
 import type { VirtualKey, VirtualKeyStore } from "../governance/virtual-keys.ts";
 import {
   parseBucketMs,
@@ -70,7 +70,15 @@ export function createPortalApp(deps: PortalDeps): Hono<{ Variables: { key: Virt
       allowed_models: key.allowedModels,
       expires_at: key.expiresAt,
       created_at: key.createdAt,
-      limits: listLimits(db, key.id).map((l) => limitView(meter, l, now())),
+      group:
+        key.groupId === null
+          ? null
+          : ((
+              db.prepare("SELECT name FROM key_groups WHERE id = ?").get(key.groupId) as
+                | { name: string }
+                | undefined
+            )?.name ?? null),
+      limits: listEffectiveLimits(db, key).map((l) => limitView(meter, l, now())),
     });
   });
 

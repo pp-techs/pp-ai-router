@@ -675,6 +675,63 @@ describe("budgets", () => {
     expect(usedBy(null)).toBe(3);
   });
 
+  it("shares a key group's limit across its member keys", async () => {
+    const up = await upstream(() => completion({ prompt_tokens: 100, completion_tokens: 50 }));
+    const h = createHarness();
+    await h.addProvider("acme", up.url, ["k1"]);
+    const group = (
+      await h.admin("POST", "/key-groups", {
+        name: "team",
+        limits: [{ metric: "requests", window: "total", max: 3 }],
+      })
+    ).json;
+    const a = await h.newKey({ group_id: group.id });
+    const b = await h.newKey({ group_id: group.id });
+    const outsider = await h.newKey();
+
+    expect((await h.chat(a.secret, { model: "acme/m" })).status).toBe(200);
+    expect((await h.chat(b.secret, { model: "acme/m" })).status).toBe(200);
+    expect((await h.chat(a.secret, { model: "acme/m" })).status).toBe(200);
+    // The group has used 3 of 3 between its two keys, so neither may continue.
+    const blocked = await h.chat(b.secret, { model: "acme/m" });
+    expect(blocked.status).toBe(429);
+    const body = await readJson(blocked);
+    expect(body.error.message).toContain("Key group limit reached");
+    expect(body.error.limit).toMatchObject({ scope: "group", max: 3, used: 3 });
+    expect((await h.chat(a.secret, { model: "acme/m" })).status).toBe(429);
+    expect((await h.chat(outsider.secret, { model: "acme/m" })).status).toBe(200);
+
+    // Leaving the group lifts the group limit; the key's own history is kept.
+    await h.admin("PATCH", `/keys/${b.id}`, { group_id: null });
+    expect((await h.chat(b.secret, { model: "acme/m" })).status).toBe(200);
+    // Joining counts the newcomer's past usage too.
+    await h.admin("PATCH", `/keys/${outsider.id}`, { group_id: group.id });
+    expect((await h.chat(outsider.secret, { model: "acme/m" })).status).toBe(429);
+  });
+
+  it("applies group and key limits together and honours a model scope on the group", async () => {
+    const up = await upstream(() => completion());
+    const h = createHarness();
+    await h.addProvider("acme", up.url, ["k1"]);
+    const group = (
+      await h.admin("POST", "/key-groups", {
+        name: "scoped",
+        limits: [{ metric: "requests", window: "total", max: 1, model: "acme/capped" }],
+      })
+    ).json;
+    const a = await h.newKey({
+      group_id: group.id,
+      limits: [{ metric: "requests", window: "total", max: 2 }],
+    });
+    const b = await h.newKey({ group_id: group.id });
+
+    expect((await h.chat(a.secret, { model: "acme/capped" })).status).toBe(200);
+    expect((await h.chat(b.secret, { model: "acme/capped" })).status).toBe(429); // group cap, set by a
+    expect((await h.chat(b.secret, { model: "acme/free" })).status).toBe(200); // other models unaffected
+    expect((await h.chat(a.secret, { model: "acme/free" })).status).toBe(200);
+    expect((await h.chat(a.secret, { model: "acme/free" })).status).toBe(429); // a's own limit (2)
+  });
+
   it("exposes live usage against each limit in the admin API", async () => {
     const up = await upstream(() => completion());
     const h = createHarness();

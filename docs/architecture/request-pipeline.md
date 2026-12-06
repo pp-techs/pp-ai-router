@@ -7,7 +7,7 @@ flowchart TD
   C1["POST /v1/chat/completions"] --> P
   C2["POST /v1/messages"] -->|"Anthropic -> OpenAI"| P
   P["authenticate virtual key"] --> M["model allowed? (allowed_models globs)"]
-  M --> L["limits check (UsageMeter)"]
+  M --> L["limits check (UsageMeter: key + key-group limits)"]
   L --> R["Registry.resolve: alias targets or provider/model"]
   R --> T["next target"]
   T --> A["CredentialPool.acquire (lease)"]
