@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vite-plus/test";
-import { emptyLimitDraft, usedFraction, validateLimit, windowError } from "./limits.ts";
+import {
+  draftFromLimit,
+  emptyLimitDraft,
+  usedFraction,
+  validateLimit,
+  windowError,
+} from "./limits.ts";
 
 describe("windowError", () => {
   it("accepts what the server accepts", () => {
@@ -58,5 +64,33 @@ describe("usedFraction", () => {
     expect(usedFraction(2.5, 10)).toBe(0.25);
     expect(usedFraction(15, 10)).toBe(1);
     expect(usedFraction(0, 0)).toBe(1);
+  });
+});
+
+describe("draftFromLimit", () => {
+  const base = {
+    id: "l",
+    metric: "usd",
+    window: "1d",
+    mode: "rolling",
+    max: 2.5,
+    model: null,
+    used: 0,
+    resets_at: null,
+  } as const;
+
+  it("round-trips a key limit without a sharing field", () => {
+    const draft = draftFromLimit({ ...base, scope: "key" });
+    expect(draft).toMatchObject({ max: "2.5", model: "", window: "1d" });
+    expect(draft.sharing).toBeUndefined();
+    expect(validateLimit(draft)).toMatchObject({ ok: true, limit: { max: 2.5, model: null } });
+  });
+
+  it("keeps the sharing mode of a group limit", () => {
+    const draft = draftFromLimit({ ...base, scope: "group", sharing: "each", model: "gpt-*" });
+    expect(validateLimit(draft)).toMatchObject({
+      ok: true,
+      limit: { sharing: "each", model: "gpt-*" },
+    });
   });
 });

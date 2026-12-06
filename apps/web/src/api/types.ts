@@ -169,9 +169,14 @@ export interface VirtualKey {
   enabled: boolean;
   /** Key group whose limits this key shares; null = ungrouped. */
   group_id: string | null;
+  group: { id: string; name: string } | null;
+  /** The group's model restriction, applied on top of `allowed_models`; null = none. */
+  group_allowed_models: string[] | null;
   created_at: number;
-  /** The key's own limits; its group's limits are listed on the group. */
+  /** The key's own limits. */
   limits: Limit[];
+  /** Its group's limits as they apply to this key (an `each` limit shows this key's usage). */
+  group_limits: Limit[];
 }
 
 export interface KeyCreate {
@@ -193,6 +198,7 @@ export interface KeyPatch {
 export interface KeyGroup {
   id: string;
   name: string;
+  allowed_models: string[] | null;
   created_at: number;
   key_ids: string[];
   limits: Limit[];
@@ -200,7 +206,15 @@ export interface KeyGroup {
 
 export interface KeyGroupCreate {
   name: string;
+  allowed_models: string[] | null;
   limits: LimitInput[];
+  /** Existing keys to put in the group right away. */
+  key_ids: string[];
+}
+
+export interface KeyGroupPatch {
+  name?: string;
+  allowed_models?: string[] | null;
 }
 
 export type CreatedKey = VirtualKey & { key: string };
@@ -216,6 +230,8 @@ export interface KeyInfo {
   created_at: number;
   /** Name of the key group, when the key belongs to one. */
   group: string | null;
+  /** The group's model restriction, applied on top of `allowed_models`. */
+  group_allowed_models: string[] | null;
   /** The key's own limits followed by its group's. */
   limits: Limit[];
 }

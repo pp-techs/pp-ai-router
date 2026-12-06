@@ -21,7 +21,6 @@ export function KeysPage() {
   const keys = useQuery({ queryKey: qk.keys, queryFn: api.keys, refetchInterval: 10_000 });
 
   const groups = useQuery({ queryKey: qk.keyGroups, queryFn: api.keyGroups });
-  const groupNames = new Map((groups.data ?? []).map((g) => [g.id, g.name]));
 
   const remove = useAction(api.deleteKey, {
     invalidate: [qk.keys, qk.keyGroups],
@@ -95,7 +94,7 @@ export function KeysPage() {
               <Panel flush>
                 <KeysTable
                   keys={list}
-                  groupNames={groupNames}
+                  groups={groups.data ?? []}
                   onEdit={(k) => void EditKeyModal.show({ apiKey: k })}
                   onRotate={(k) => void rotateKey(k)}
                   onAddLimit={(k) =>

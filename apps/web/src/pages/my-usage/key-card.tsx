@@ -9,6 +9,9 @@ export function KeyCard({ info }: { info: KeyInfo }) {
   const now = Date.now();
   const facts = [
     ["Allowed models", info.allowed_models ? formatList(info.allowed_models) : "Any"],
+    ...(info.group_allowed_models
+      ? ([["Group allowed models", formatList(info.group_allowed_models)]] as const)
+      : []),
     ...(info.group === null ? [] : ([["Group", info.group]] as const)),
     ["Created", formatDateTime(info.created_at)],
     ["Expires", info.expires_at === null ? "Never" : formatDateTime(info.expires_at)],

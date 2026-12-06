@@ -1,5 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
-import { MinusCircleIcon, PencilIcon, PlusIcon, Trash2Icon, UsersIcon } from "lucide-react";
+import {
+  MinusCircleIcon,
+  PencilIcon,
+  PlusIcon,
+  SlidersHorizontalIcon,
+  Trash2Icon,
+  UsersIcon,
+} from "lucide-react";
 import { api } from "@/api/client";
 import { qk, useAction } from "@/api/queries";
 import type { KeyGroup, Limit, VirtualKey } from "@/api/types";
@@ -19,9 +26,11 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { formatDateTime } from "@/lib/format";
+import { formatList } from "@/lib/input";
 import { usedFraction } from "@/lib/limits";
 import { AddLimitModal } from "./add-limit-dialog";
-import { CreateGroupModal, RenameGroupModal } from "./group-dialogs";
+import { EditLimitModal } from "./edit-limit-dialog";
+import { CreateGroupModal, EditGroupModal, ManageKeysModal } from "./group-dialogs";
 
 function GroupRow({ group, keys, now }: { group: KeyGroup; keys: VirtualKey[]; now: number }) {
   const removeLimit = useAction((limit: Limit) => api.deleteLimit(limit.id), {
@@ -46,16 +55,32 @@ function GroupRow({ group, keys, now }: { group: KeyGroup; keys: VirtualKey[]; n
       </TableCell>
       <TableCell className="min-w-40 align-top whitespace-normal">
         {members.length === 0 ? (
-          <span className="text-muted-foreground">no keys</span>
+          <Button
+            variant="link"
+            size="sm"
+            className="h-auto p-0"
+            onClick={() => void ManageKeysModal.show({ group })}
+          >
+            Add keys
+          </Button>
         ) : (
           <div className="flex flex-wrap gap-1.5">
-            {members.map((k) => (
+            {members.slice(0, 8).map((k) => (
               <StatusBadge key={k.id} tone="neutral">
                 {k.name}
               </StatusBadge>
             ))}
+            {members.length > 8 && (
+              <span className="text-xs text-muted-foreground">+{members.length - 8} more</span>
+            )}
           </div>
         )}
+        <p className="mt-2 text-xs text-muted-foreground">
+          Models:{" "}
+          <span className="font-mono">
+            {group.allowed_models ? formatList(group.allowed_models) : "no group restriction"}
+          </span>
+        </p>
         {limitReached && (
           <div className="mt-2">
             <StatusBadge tone="danger">limit reached</StatusBadge>
@@ -82,9 +107,14 @@ function GroupRow({ group, keys, now }: { group: KeyGroup; keys: VirtualKey[]; n
           groups={[
             [
               {
-                label: "Rename",
+                label: "Manage keys",
+                icon: UsersIcon,
+                onSelect: () => void ManageKeysModal.show({ group }),
+              },
+              {
+                label: "Edit group",
                 icon: PencilIcon,
-                onSelect: () => void RenameGroupModal.show({ group }),
+                onSelect: () => void EditGroupModal.show({ group }),
               },
               {
                 label: "Add limit",
@@ -93,6 +123,14 @@ function GroupRow({ group, keys, now }: { group: KeyGroup; keys: VirtualKey[]; n
                   void AddLimitModal.show({
                     owner: { kind: "group", id: group.id, name: group.name },
                   }),
+              },
+              group.limits.length > 0 && {
+                label: "Edit limit",
+                icon: SlidersHorizontalIcon,
+                items: group.limits.map((limit) => ({
+                  label: limitTitle(limit),
+                  onSelect: () => void EditLimitModal.show({ limit }),
+                })),
               },
               group.limits.length > 0 && {
                 label: "Remove limit",
