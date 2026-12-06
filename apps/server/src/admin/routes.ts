@@ -6,7 +6,9 @@ import type { SecretBox } from "../crypto.ts";
 import { all, one, transaction, type Db } from "../db/database.ts";
 import { HttpError } from "../errors.ts";
 import {
+  formatWindow,
   limitView,
+  listEffectiveLimits,
   listGroupLimits,
   listLimits,
   METRICS,
@@ -160,11 +162,24 @@ const keyCreate = z.strictObject({
   group_id: z.string().min(1).nullable().default(null),
 });
 const groupName = z.string().trim().min(1).max(100);
+const keyIds = z.array(z.string().min(1)).max(10_000);
 const groupCreate = z.strictObject({
   name: groupName,
+  allowed_models: globs.default(null),
   limits: z.array(groupLimitInput).max(20).default([]),
+  /** Existing keys to put in the group right away. */
+  key_ids: keyIds.default([]),
 });
-const groupPatch = z.strictObject({ name: groupName });
+const groupPatch = z.strictObject({ name: groupName, allowed_models: globs }).partial();
+const groupMembers = z.strictObject({ key_ids: keyIds });
+const limitPatch = z.strictObject({
+  metric: z.enum(METRICS),
+  window: z.string(),
+  mode: z.enum(["fixed", "rolling"]),
+  max: z.number().min(0),
+  model: z.string().min(1).nullable(),
+  sharing: z.enum(["pool", "each"]),
+});
 const keyPatch = z
   .strictObject({
     name: z.string().min(1).max(100),
@@ -262,13 +277,21 @@ export function createAdminApp(deps: AdminDeps): Hono {
     expires_at: k.expiresAt,
     enabled: k.enabled,
     group_id: k.groupId,
+    group: k.groupId === null ? null : { id: k.groupId, name: groups.get(k.groupId)?.name ?? "" },
+    /** The group's model restriction; a request must satisfy it and `allowed_models`. */
+    group_allowed_models: k.groupAllowedModels,
     created_at: k.createdAt,
     limits: listLimits(db, k.id).map((l) => limitView(meter, l, now())),
+    /** The group's limits as they apply to this key (an `each` limit shows this key's own usage). */
+    group_limits: listEffectiveLimits(db, k)
+      .filter((l) => l.groupId !== null)
+      .map((l) => limitView(meter, l, now())),
   });
 
   const groupView = (g: KeyGroup) => ({
     id: g.id,
     name: g.name,
+    allowed_models: g.allowedModels,
     created_at: g.createdAt,
     key_ids: groups.members(g.id).map((k) => k.id),
     limits: listGroupLimits(db, g.id).map((l) => groupLimitView(g.id, l)),
@@ -287,6 +310,11 @@ export function createAdminApp(deps: AdminDeps): Hono {
   const requireGroup = (id: string | null | undefined) => {
     if (id != null && !groups.get(id))
       throw new HttpError(400, "invalid_request", `Key group "${id}" does not exist.`);
+  };
+  const requireKeys = (ids: readonly string[]) => {
+    const missing = ids.find((id) => !keys.get(id));
+    if (missing !== undefined)
+      throw new HttpError(400, "invalid_request", `Key "${missing}" does not exist.`);
   };
   const ipOf = (c: Context) => c.req.header("x-forwarded-for")?.split(",")[0]?.trim() ?? null;
   const uniqueName = (name: string, exceptId?: string) => {
@@ -1098,6 +1126,36 @@ export function createAdminApp(deps: AdminDeps): Hono {
     return c.json(limitView(meter, limit, now()), 201);
   });
 
+  // Edits a limit's rule in place (key or group limit); usage already counted is kept.
+  app.patch("/limits/:id", async (c) => {
+    const b = await parse(c, limitPatch.partial());
+    const current = keys.getLimit(c.req.param("id"));
+    if (!current) throw notFound("Limit");
+    if (b.sharing !== undefined && current.groupId === null)
+      throw new HttpError(400, "invalid_request", "sharing only applies to key group limits.");
+    const next = parseLimit({
+      metric: b.metric ?? current.metric,
+      window: b.window ?? formatWindow(current.windowSec),
+      mode: b.mode ?? current.mode,
+      max: b.max ?? current.max,
+      model: b.model === undefined ? current.model : b.model,
+      sharing: current.groupId === null ? undefined : (b.sharing ?? current.sharing),
+    });
+    const limit = keys.updateLimit(current.id, next)!;
+    audit?.record({
+      category: "admin",
+      action: "limit.update",
+      actor: "admin",
+      targetType: "limit",
+      targetId: limit.id,
+      status: "success",
+      statusCode: 200,
+      ip: ipOf(c),
+      details: { ...b },
+    });
+    return c.json(limitView(meter, limit, now()));
+  });
+
   app.delete("/limits/:id", (c) => {
     if (!keys.deleteLimit(c.req.param("id"))) throw notFound("Limit");
     audit?.record({
@@ -1140,8 +1198,10 @@ export function createAdminApp(deps: AdminDeps): Hono {
     const b = await parse(c, groupCreate);
     const limits = b.limits.map(parseLimit);
     uniqueName(b.name);
-    const group = groups.create(b.name, now());
+    requireKeys(b.key_ids);
+    const group = groups.create(b.name, b.allowed_models, now());
     for (const l of limits) groups.addLimit(group.id, l, now());
+    if (b.key_ids.length > 0) groups.setMembers(group.id, b.key_ids);
     groupAudit(c, "key_group.create", group.id, 201, { name: group.name });
     return c.json(groupView(group), 201);
   });
@@ -1154,10 +1214,24 @@ export function createAdminApp(deps: AdminDeps): Hono {
 
   app.patch("/key-groups/:id", async (c) => {
     const b = await parse(c, groupPatch);
-    uniqueName(b.name, c.req.param("id"));
-    const group = groups.rename(c.req.param("id"), b.name);
+    if (b.name !== undefined) uniqueName(b.name, c.req.param("id"));
+    const group = groups.update(c.req.param("id"), {
+      name: b.name,
+      allowedModels: b.allowed_models,
+    });
     if (!group) throw notFound("Key group");
-    groupAudit(c, "key_group.update", group.id, 200, { name: group.name });
+    groupAudit(c, "key_group.update", group.id, 200, b);
+    return c.json(groupView(group));
+  });
+
+  // Replaces the member list: listed keys join (leaving any other group), the rest leave.
+  app.put("/key-groups/:id/members", async (c) => {
+    const group = groups.get(c.req.param("id"));
+    if (!group) throw notFound("Key group");
+    const b = await parse(c, groupMembers);
+    requireKeys(b.key_ids);
+    groups.setMembers(group.id, b.key_ids);
+    groupAudit(c, "key_group.members", group.id, 200, { keys: b.key_ids.length });
     return c.json(groupView(group));
   });
 

@@ -1,4 +1,4 @@
-import type { LimitInput, LimitMode, LimitSharing, Metric } from "../api/types.ts";
+import type { Limit, LimitInput, LimitMode, LimitSharing, Metric } from "../api/types.ts";
 
 export const METRIC_LABELS: Record<Metric, string> = {
   usd: "Spend (USD)",
@@ -31,6 +31,16 @@ export const emptyLimitDraft = (group = false): LimitDraft => ({
   mode: "fixed",
   max: "",
   model: "",
+});
+
+/** The draft that edits an existing limit. */
+export const draftFromLimit = (limit: Limit): LimitDraft => ({
+  metric: limit.metric,
+  window: limit.window,
+  mode: limit.mode,
+  max: String(limit.max),
+  model: limit.model ?? "",
+  ...(limit.scope === "group" && { sharing: limit.sharing ?? "pool" }),
 });
 
 /** Mirrors the server's `parseWindow`: "total", or <n><m|h|d|w>, at least a minute, whole hours above a day. */

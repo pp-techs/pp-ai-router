@@ -3,7 +3,7 @@ import { PlusIcon } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { api } from "@/api/client";
 import { qk, useAction } from "@/api/queries";
-import type { KeyGroup, LimitInput } from "@/api/types";
+import type { KeyGroup, KeyGroupPatch, LimitInput } from "@/api/types";
 import { FormError } from "@/components/form-error";
 import { FormField } from "@/components/form-field";
 import { ModalDialog } from "@/components/modal-dialog";
@@ -12,16 +12,20 @@ import { DialogFooter } from "@/components/ui/dialog";
 import { FieldLegend, FieldSet } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
+import { formatList, parseList } from "@/lib/input";
 import { emptyLimitDraft, validateLimit, type LimitDraft } from "@/lib/limits";
+import { KeyPicker } from "./key-picker";
 import { LimitFields } from "./limit-fields";
 
 function CreateGroupForm({ onDone }: { onDone: (created: boolean) => void }) {
   const [name, setName] = useState("");
+  const [models, setModels] = useState("");
+  const [keyIds, setKeyIds] = useState<string[]>([]);
   const [limits, setLimits] = useState<LimitDraft[]>([]);
   const [limitErrors, setLimitErrors] = useState<(string | null)[]>([]);
 
   const create = useAction(api.createKeyGroup, {
-    invalidate: [qk.keyGroups],
+    invalidate: [qk.keyGroups, qk.keys],
     inline: true,
     success: "Key group created.",
     onSuccess: () => onDone(true),
@@ -34,6 +38,8 @@ function CreateGroupForm({ onDone }: { onDone: (created: boolean) => void }) {
     if (!results.every((r) => r.ok)) return;
     create.mutate({
       name: name.trim(),
+      allowed_models: parseList(models),
+      key_ids: keyIds,
       limits: results.flatMap((r): LimitInput[] => (r.ok ? [r.limit] : [])),
     });
   }
@@ -49,8 +55,18 @@ function CreateGroupForm({ onDone }: { onDone: (created: boolean) => void }) {
           onChange={(e) => setName(e.target.value)}
         />
       </FormField>
+      <FormField
+        label="Allowed models (optional)"
+        hint="Globs, e.g. gpt-*, claude-*. Applies to every key in the group on top of the key's own list. Blank = no group restriction."
+      >
+        <Input value={models} placeholder="*" onChange={(e) => setModels(e.target.value)} />
+      </FormField>
       <FieldSet>
-        <FieldLegend variant="label">Shared limits</FieldLegend>
+        <FieldLegend variant="label">Keys</FieldLegend>
+        <KeyPicker groupId={null} selected={keyIds} onChange={setKeyIds} />
+      </FieldSet>
+      <FieldSet>
+        <FieldLegend variant="label">Limits</FieldLegend>
         {limits.length === 0 && (
           <p className="text-muted-foreground">
             No limits yet. A limit can be one pool shared by all keys, or apply to each key
@@ -125,19 +141,20 @@ export const CreateGroupModal = createModal<Record<string, unknown>, boolean>(
   ),
 );
 
-function RenameGroupForm({ group, onDone }: { group: KeyGroup; onDone: (saved: boolean) => void }) {
+function EditGroupForm({ group, onDone }: { group: KeyGroup; onDone: (saved: boolean) => void }) {
   const [name, setName] = useState(group.name);
-  const save = useAction((next: string) => api.renameKeyGroup(group.id, next), {
-    invalidate: [qk.keyGroups],
+  const [models, setModels] = useState(formatList(group.allowed_models));
+  const save = useAction((patch: KeyGroupPatch) => api.updateKeyGroup(group.id, patch), {
+    invalidate: [qk.keyGroups, qk.keys],
     inline: true,
-    success: "Key group renamed.",
+    success: "Key group updated.",
     onSuccess: () => onDone(true),
   });
   return (
     <form
       onSubmit={(event) => {
         event.preventDefault();
-        save.mutate(name.trim());
+        save.mutate({ name: name.trim(), allowed_models: parseList(models) });
       }}
       className="grid gap-4"
     >
@@ -149,6 +166,12 @@ function RenameGroupForm({ group, onDone }: { group: KeyGroup; onDone: (saved: b
           value={name}
           onChange={(e) => setName(e.target.value)}
         />
+      </FormField>
+      <FormField
+        label="Allowed models (optional)"
+        hint="Globs, e.g. gpt-*, claude-*. Applies to every key in the group on top of the key's own list. Blank = no group restriction."
+      >
+        <Input value={models} placeholder="*" onChange={(e) => setModels(e.target.value)} />
       </FormField>
       <FormError error={save.error} />
       <DialogFooter>
@@ -164,17 +187,64 @@ function RenameGroupForm({ group, onDone }: { group: KeyGroup; onDone: (saved: b
   );
 }
 
-/** Resolves `true` once renamed, `false` if dismissed. */
-export const RenameGroupModal = createModal<{ group: KeyGroup }, boolean>(
-  "rename-key-group",
+/** Resolves `true` once saved, `false` if dismissed. */
+export const EditGroupModal = createModal<{ group: KeyGroup }, boolean>(
+  "edit-key-group",
   ({ group, modal }) => (
     <ModalDialog
       modal={modal}
       dismissed={false}
-      title={`Rename ${group.name}`}
-      description="Keys stay in the group; only its name changes."
+      title={`Edit ${group.name}`}
+      description="Rename the group or restrict the models all its keys may use."
     >
-      <RenameGroupForm group={group} onDone={modal.resolve} />
+      <EditGroupForm group={group} onDone={modal.resolve} />
+    </ModalDialog>
+  ),
+);
+
+function ManageKeysForm({ group, onDone }: { group: KeyGroup; onDone: (saved: boolean) => void }) {
+  const [keyIds, setKeyIds] = useState(group.key_ids);
+  const save = useAction(() => api.setGroupMembers(group.id, keyIds), {
+    invalidate: [qk.keyGroups, qk.keys],
+    inline: true,
+    success: "Group keys updated.",
+    onSuccess: () => onDone(true),
+  });
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        save.mutate();
+      }}
+      className="grid gap-4"
+    >
+      <KeyPicker groupId={group.id} selected={keyIds} onChange={setKeyIds} />
+      <FormError error={save.error} />
+      <DialogFooter>
+        <Button type="button" variant="outline" onClick={() => onDone(false)}>
+          Cancel
+        </Button>
+        <Button type="submit" disabled={save.isPending}>
+          {save.isPending && <Spinner data-icon="inline-start" />}
+          Save keys
+        </Button>
+      </DialogFooter>
+    </form>
+  );
+}
+
+/** Resolves `true` once saved, `false` if dismissed. */
+export const ManageKeysModal = createModal<{ group: KeyGroup }, boolean>(
+  "manage-group-keys",
+  ({ group, modal }) => (
+    <ModalDialog
+      modal={modal}
+      dismissed={false}
+      title={`Keys in ${group.name}`}
+      description="Tick the keys that belong to this group. Unticked keys leave it and keep their own limits."
+      wide
+    >
+      <ManageKeysForm group={group} onDone={modal.resolve} />
     </ModalDialog>
   ),
 );

@@ -5,11 +5,13 @@ import {
   PowerIcon,
   PowerOffIcon,
   RotateCwIcon,
+  SlidersHorizontalIcon,
+  UsersIcon,
   Trash2Icon,
 } from "lucide-react";
 import { api } from "@/api/client";
 import { qk, useAction } from "@/api/queries";
-import type { Limit, VirtualKey } from "@/api/types";
+import type { KeyGroup, Limit, VirtualKey } from "@/api/types";
 import { LimitMeter, limitTitle } from "@/components/limit-meter";
 import { RowActions } from "@/components/row-actions";
 import { StatusBadge } from "@/components/status-badge";
@@ -22,12 +24,13 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { formatDateTime } from "@/lib/format";
+import { EditLimitModal } from "./edit-limit-dialog";
 import { formatList } from "@/lib/input";
 import { usedFraction } from "@/lib/limits";
 
 function KeyRow({
   apiKey,
-  groupName,
+  groups,
   now,
   onEdit,
   onRotate,
@@ -35,7 +38,7 @@ function KeyRow({
   onDelete,
 }: {
   apiKey: VirtualKey;
-  groupName: string | undefined;
+  groups: KeyGroup[];
   now: number;
   onEdit: () => void;
   onRotate: () => void;
@@ -51,7 +54,20 @@ function KeyRow({
   });
 
   const expired = apiKey.expires_at !== null && apiKey.expires_at <= now;
-  const limitReached = apiKey.limits.some((l) => usedFraction(l.used, l.max) >= 1);
+  const move = useAction(
+    (groupId: string | null) => api.updateKey(apiKey.id, { group_id: groupId }),
+    {
+      invalidate: [qk.keys, qk.keyGroups],
+      success: (_, groupId) =>
+        groupId === null
+          ? "Removed from group."
+          : "Moved to " + groups.find((g) => g.id === groupId)?.name + ".",
+    },
+  );
+  const groupName = apiKey.group?.name;
+  const limitReached = [...apiKey.limits, ...apiKey.group_limits].some(
+    (l) => usedFraction(l.used, l.max) >= 1,
+  );
 
   return (
     <TableRow>
@@ -79,18 +95,40 @@ function KeyRow({
         {apiKey.allowed_models ? (
           formatList(apiKey.allowed_models)
         ) : (
-          <span className="text-muted-foreground">any</span>
+          <span className="text-muted-foreground">
+            {apiKey.group_allowed_models ? "any (within group)" : "any"}
+          </span>
+        )}
+        {apiKey.group_allowed_models && (
+          <p className="mt-1.5 font-sans text-xs text-muted-foreground">
+            <span className="font-medium text-foreground">Group {groupName}:</span>{" "}
+            <span className="font-mono">{formatList(apiKey.group_allowed_models)}</span>
+          </p>
         )}
       </TableCell>
       <TableCell className="min-w-64 align-top whitespace-normal">
-        {apiKey.limits.length === 0 ? (
+        {apiKey.limits.length === 0 && apiKey.group_limits.length === 0 ? (
           <span className="text-muted-foreground">unrestricted</span>
         ) : (
-          <ul className="grid gap-3">
-            {apiKey.limits.map((limit) => (
-              <LimitMeter key={limit.id} limit={limit} now={now} />
-            ))}
-          </ul>
+          <div className="grid gap-3">
+            {apiKey.limits.length > 0 && (
+              <ul className="grid gap-3">
+                {apiKey.limits.map((limit) => (
+                  <LimitMeter key={limit.id} limit={limit} now={now} />
+                ))}
+              </ul>
+            )}
+            {apiKey.group_limits.length > 0 && (
+              <div className="grid gap-2 rounded-md border border-dashed border-border bg-muted/30 p-2">
+                <p className="text-xs font-medium text-muted-foreground">From group {groupName}</p>
+                <ul className="grid gap-3">
+                  {apiKey.group_limits.map((limit) => (
+                    <LimitMeter key={limit.id} limit={limit} now={now} />
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
         )}
       </TableCell>
       <TableCell className="align-top text-xs whitespace-nowrap">
@@ -111,6 +149,27 @@ function KeyRow({
               { label: "Edit", icon: PencilIcon, onSelect: onEdit },
               { label: "Rotate key", icon: RotateCwIcon, onSelect: onRotate },
               { label: "Add limit", icon: PlusIcon, onSelect: onAddLimit },
+              apiKey.limits.length > 0 && {
+                label: "Edit limit",
+                icon: SlidersHorizontalIcon,
+                items: apiKey.limits.map((limit) => ({
+                  label: limitTitle(limit),
+                  onSelect: () => void EditLimitModal.show({ limit }),
+                })),
+              },
+              groups.length > 0 && {
+                label: "Move to group",
+                icon: UsersIcon,
+                disabled: move.isPending,
+                items: [
+                  ...(apiKey.group_id === null
+                    ? []
+                    : [{ label: "No group", onSelect: () => move.mutate(null) }]),
+                  ...groups
+                    .filter((g) => g.id !== apiKey.group_id)
+                    .map((g) => ({ label: g.name, onSelect: () => move.mutate(g.id) })),
+                ],
+              },
               apiKey.limits.length > 0 && {
                 label: "Remove limit",
                 icon: MinusCircleIcon,
@@ -137,15 +196,14 @@ function KeyRow({
 
 export function KeysTable({
   keys,
-  groupNames,
+  groups,
   onEdit,
   onRotate,
   onAddLimit,
   onDelete,
 }: {
   keys: VirtualKey[];
-  /** Key group names by id. */
-  groupNames: ReadonlyMap<string, string>;
+  groups: KeyGroup[];
   onEdit: (key: VirtualKey) => void;
   onRotate: (key: VirtualKey) => void;
   onAddLimit: (key: VirtualKey) => void;
@@ -172,7 +230,7 @@ export function KeysTable({
           <KeyRow
             key={k.id}
             apiKey={k}
-            groupName={k.group_id === null ? undefined : groupNames.get(k.group_id)}
+            groups={groups}
             now={now}
             onEdit={() => onEdit(k)}
             onRotate={() => onRotate(k)}

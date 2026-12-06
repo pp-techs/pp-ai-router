@@ -68,6 +68,7 @@ export function createPortalApp(deps: PortalDeps): Hono<{ Variables: { key: Virt
       name: key.name,
       prefix: key.prefix,
       allowed_models: key.allowedModels,
+      group_allowed_models: key.groupAllowedModels,
       expires_at: key.expiresAt,
       created_at: key.createdAt,
       group:

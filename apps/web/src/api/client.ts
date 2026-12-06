@@ -12,6 +12,7 @@ import type {
   KeyCreate,
   KeyGroup,
   KeyGroupCreate,
+  KeyGroupPatch,
   KeyPatch,
   KeyInfo,
   KeyUsageEvent,
@@ -138,8 +139,15 @@ export const api = {
   keyGroups: () => unwrap(request<List<KeyGroup>>("GET", "/admin/key-groups")),
   createKeyGroup: (body: KeyGroupCreate) =>
     request<KeyGroup>("POST", "/admin/key-groups", { body }),
-  renameKeyGroup: (groupId: string, name: string) =>
-    request<KeyGroup>("PATCH", `/admin/key-groups/${id(groupId)}`, { body: { name } }),
+  updateKeyGroup: (groupId: string, body: KeyGroupPatch) =>
+    request<KeyGroup>("PATCH", `/admin/key-groups/${id(groupId)}`, { body }),
+  /** Makes exactly these keys the group's members. */
+  setGroupMembers: (groupId: string, keyIds: string[]) =>
+    request<KeyGroup>("PUT", `/admin/key-groups/${id(groupId)}/members`, {
+      body: { key_ids: keyIds },
+    }),
+  updateLimit: (limitId: string, body: Partial<LimitInput>) =>
+    request<Limit>("PATCH", `/admin/limits/${id(limitId)}`, { body }),
   deleteKeyGroup: (groupId: string) => request<void>("DELETE", `/admin/key-groups/${id(groupId)}`),
   addGroupLimit: (groupId: string, body: LimitInput) =>
     request<Limit>("POST", `/admin/key-groups/${id(groupId)}/limits`, { body }),
