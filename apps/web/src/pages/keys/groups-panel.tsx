@@ -146,7 +146,6 @@ export function GroupsPanel({ keys }: { keys: VirtualKey[] }) {
         </Button>
       }
       flush
-      className="mt-6"
     >
       <QueryBoundary
         query={groups}
