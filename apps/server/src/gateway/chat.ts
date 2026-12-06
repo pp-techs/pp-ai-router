@@ -138,6 +138,7 @@ export function createPipeline(deps: GatewayDeps): Pipeline {
           limit: {
             id: limit.id,
             scope: limit.groupId === null ? "key" : "group",
+            sharing: limit.sharing,
             metric: limit.metric,
             window: formatWindow(limit.windowSec),
             mode: limit.mode,

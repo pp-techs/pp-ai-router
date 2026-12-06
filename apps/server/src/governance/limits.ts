@@ -11,6 +11,8 @@ export const METRICS = [
 ] as const;
 export type Metric = (typeof METRICS)[number];
 export type LimitMode = "fixed" | "rolling";
+/** Group limits only: `pool` = one total for all member keys; `each` = the limit applies to every key on its own. */
+export type LimitSharing = "pool" | "each";
 
 export interface Limit {
   id: string;
@@ -18,6 +20,7 @@ export interface Limit {
   keyId: string | null;
   /** Set for a limit shared by every key of a group; null for a key limit. */
   groupId: string | null;
+  sharing: LimitSharing;
   metric: Metric;
   /** null = lifetime total. */
   windowSec: number | null;
@@ -188,9 +191,10 @@ export class UsageMeter {
         from = Math.floor((nowSec - limit.windowSec) / g) * g;
       }
     }
-    // A group limit sums the usage of every key currently in the group.
+    // A pooled group limit sums the usage of every key currently in the group. An `each` limit is
+    // resolved per key by `listEffectiveLimits` (keyId set), so it counts that key alone.
     const [owner, sum, sumByModel] =
-      limit.groupId !== null
+      limit.groupId !== null && limit.keyId === null
         ? ([limit.groupId, this.#sumGroup, this.#sumGroupByModel] as const)
         : ([limit.keyId!, this.#sum, this.#sumByModel] as const);
     const row =
@@ -229,6 +233,7 @@ interface LimitRow {
   id: string;
   key_id: string | null;
   group_id: string | null;
+  sharing: LimitSharing;
   metric: Metric;
   window_sec: number | null;
   mode: LimitMode;
@@ -240,6 +245,7 @@ export const toLimit = (r: LimitRow): Limit => ({
   id: r.id,
   keyId: r.key_id,
   groupId: r.group_id,
+  sharing: r.sharing,
   metric: r.metric,
   windowSec: r.window_sec,
   mode: r.mode,
@@ -264,7 +270,12 @@ export function listGroupLimits(db: Db, groupId: string): Limit[] {
 /** Every limit that governs a key: its own, then those of its group. */
 export function listEffectiveLimits(db: Db, key: { id: string; groupId: string | null }): Limit[] {
   const own = listLimits(db, key.id);
-  return key.groupId === null ? own : [...own, ...listGroupLimits(db, key.groupId)];
+  if (key.groupId === null) return own;
+  // An `each` group limit counts this key's own usage, so pin it to the key.
+  const group = listGroupLimits(db, key.groupId).map((l) =>
+    l.sharing === "each" ? { ...l, keyId: key.id } : l,
+  );
+  return [...own, ...group];
 }
 
 /** Wire shape of a limit with its current consumption. */
@@ -273,6 +284,7 @@ export function limitView(meter: UsageMeter, l: Limit, nowMs: number) {
   return {
     id: l.id,
     scope: l.groupId === null ? ("key" as const) : ("group" as const),
+    sharing: l.sharing,
     metric: l.metric,
     window: formatWindow(l.windowSec),
     mode: l.mode,

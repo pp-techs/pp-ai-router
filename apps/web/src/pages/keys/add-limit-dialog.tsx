@@ -21,7 +21,7 @@ function AddLimitForm({
   owner: Props["owner"];
   onDone: (added: boolean) => void;
 }) {
-  const [draft, setDraft] = useState(emptyLimitDraft);
+  const [draft, setDraft] = useState(() => emptyLimitDraft(owner.kind === "group"));
   const [problem, setProblem] = useState<string | null>(null);
   const add = useAction(
     (limit: LimitInput) =>

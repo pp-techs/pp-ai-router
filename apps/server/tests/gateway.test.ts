@@ -709,6 +709,38 @@ describe("budgets", () => {
     expect((await h.chat(outsider.secret, { model: "acme/m" })).status).toBe(429);
   });
 
+  it("applies an `each` group limit to every member key on its own", async () => {
+    const up = await upstream(() => completion());
+    const h = createHarness();
+    await h.addProvider("acme", up.url, ["k1"]);
+    const group = (
+      await h.admin("POST", "/key-groups", {
+        name: "each",
+        limits: [{ metric: "requests", window: "total", max: 2, sharing: "each" }],
+      })
+    ).json;
+    const a = await h.newKey({ group_id: group.id });
+    const b = await h.newKey({ group_id: group.id });
+
+    expect((await h.chat(a.secret, { model: "acme/m" })).status).toBe(200);
+    expect((await h.chat(a.secret, { model: "acme/m" })).status).toBe(200);
+    const blocked = await h.chat(a.secret, { model: "acme/m" });
+    expect(blocked.status).toBe(429);
+    expect((await readJson(blocked)).error.limit).toMatchObject({
+      scope: "group",
+      sharing: "each",
+      max: 2,
+      used: 2,
+    });
+    // b has its own allowance: a's usage does not count against it.
+    expect((await h.chat(b.secret, { model: "acme/m" })).status).toBe(200);
+    expect((await h.chat(b.secret, { model: "acme/m" })).status).toBe(200);
+    expect((await h.chat(b.secret, { model: "acme/m" })).status).toBe(429);
+    // The group shows its busiest key.
+    const view = (await h.admin("GET", `/key-groups/${group.id}`)).json;
+    expect(view.limits[0]).toMatchObject({ sharing: "each", used: 2, max: 2 });
+  });
+
   it("applies group and key limits together and honours a model scope on the group", async () => {
     const up = await upstream(() => completion());
     const h = createHarness();

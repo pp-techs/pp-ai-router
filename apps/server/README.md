@@ -39,7 +39,7 @@ GET        /admin/aliases              PUT|DELETE   /admin/aliases/:alias
 GET|POST   /admin/keys                 GET|PATCH|DELETE /admin/keys/:id
 POST       /admin/keys/:id/rotate      POST /admin/keys/:id/limits      DELETE /admin/limits/:id
 GET|POST   /admin/key-groups           GET|PATCH|DELETE /admin/key-groups/:id   POST /admin/key-groups/:id/limits
-                                       (a key joins a group via group_id on POST/PATCH /admin/keys; group limits sum the usage of all member keys)
+                                       (a key joins a group via group_id on POST/PATCH /admin/keys; a group limit is a `pool` summing all member keys' usage, or `each` applying to every key on its own)
 GET        /admin/usage[?key_id=&provider_id=&credential_id=&model=&q=&status=&stream=&unpriced=&since=&before=&limit=]
 GET        /admin/usage/summary?group_by=model|provider|key[&same filters]
 GET        /admin/usage/timeline?since=&bucket_ms=[&same filters]

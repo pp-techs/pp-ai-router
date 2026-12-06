@@ -1,4 +1,4 @@
-import type { LimitInput, LimitMode, Metric } from "../api/types.ts";
+import type { LimitInput, LimitMode, LimitSharing, Metric } from "../api/types.ts";
 
 export const METRIC_LABELS: Record<Metric, string> = {
   usd: "Spend (USD)",
@@ -20,9 +20,12 @@ export interface LimitDraft {
   max: string;
   /** Model glob; blank = every model. */
   model: string;
+  /** Set only while editing a key group's limit. */
+  sharing?: LimitSharing;
 }
 
-export const emptyLimitDraft = (): LimitDraft => ({
+export const emptyLimitDraft = (group = false): LimitDraft => ({
+  ...(group && { sharing: "pool" as const }),
   metric: "usd",
   window: "1d",
   mode: "fixed",
@@ -62,6 +65,7 @@ export function validateLimit(draft: LimitDraft): LimitResult {
       mode: draft.mode,
       max,
       model: model === "" ? null : model,
+      ...(draft.sharing && { sharing: draft.sharing }),
     },
   };
 }

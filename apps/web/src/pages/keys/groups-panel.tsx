@@ -138,7 +138,7 @@ export function GroupsPanel({ keys }: { keys: VirtualKey[] }) {
   return (
     <Panel
       title="Key groups"
-      description="Group keys to share limits: a group limit counts the usage of all its keys together."
+      description="Group keys to limit them together: a limit is either one pool shared by all keys or applies to each key separately."
       actions={
         <Button variant="outline" size="sm" onClick={create}>
           <PlusIcon data-icon="inline-start" />

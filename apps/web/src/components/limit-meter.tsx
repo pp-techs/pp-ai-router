@@ -4,7 +4,7 @@ import { formatDateTime, formatDuration, formatMetric } from "@/lib/format";
 import { METRIC_LABELS, usedFraction } from "@/lib/limits";
 
 export const limitTitle = (limit: Limit) =>
-  `${limit.scope === "group" ? "Group · " : ""}${limit.model ?? "All models"} · ${METRIC_LABELS[limit.metric]} / ${limit.window} / ${limit.mode}`;
+  `${limit.scope === "group" ? (limit.sharing === "each" ? "Group, each key · " : "Group pool · ") : ""}${limit.model ?? "All models"} · ${METRIC_LABELS[limit.metric]} / ${limit.window} / ${limit.mode}`;
 
 function resetText(limit: Limit, now: number): string {
   if (limit.window === "total") return "lifetime total, never resets";

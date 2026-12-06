@@ -53,7 +53,8 @@ function CreateGroupForm({ onDone }: { onDone: (created: boolean) => void }) {
         <FieldLegend variant="label">Shared limits</FieldLegend>
         {limits.length === 0 && (
           <p className="text-muted-foreground">
-            No limits yet. Each limit counts the usage of every key in the group together.
+            No limits yet. A limit can be one pool shared by all keys, or apply to each key
+            separately.
           </p>
         )}
         {limits.map((draft, i) => (
@@ -87,7 +88,7 @@ function CreateGroupForm({ onDone }: { onDone: (created: boolean) => void }) {
             size="sm"
             variant="outline"
             disabled={limits.length >= 20}
-            onClick={() => setLimits((l) => [...l, emptyLimitDraft()])}
+            onClick={() => setLimits((l) => [...l, emptyLimitDraft(true)])}
           >
             <PlusIcon data-icon="inline-start" />
             Add limit

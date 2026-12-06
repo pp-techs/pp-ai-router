@@ -11,6 +11,7 @@ import {
   listLimits,
   METRICS,
   parseWindow,
+  type Limit,
   type UsageMeter,
 } from "../governance/limits.ts";
 import {
@@ -150,6 +151,7 @@ const limitInput = z.strictObject({
   /** `*` glob over requested model names; null = every model of the key. */
   model: z.string().min(1).nullable().default(null),
 });
+const groupLimitInput = limitInput.extend({ sharing: z.enum(["pool", "each"]).default("pool") });
 const keyCreate = z.strictObject({
   name: z.string().min(1).max(100),
   allowed_models: globs.default(null),
@@ -160,7 +162,7 @@ const keyCreate = z.strictObject({
 const groupName = z.string().trim().min(1).max(100);
 const groupCreate = z.strictObject({
   name: groupName,
-  limits: z.array(limitInput).max(20).default([]),
+  limits: z.array(groupLimitInput).max(20).default([]),
 });
 const groupPatch = z.strictObject({ name: groupName });
 const keyPatch = z
@@ -206,7 +208,7 @@ function priceView(p: ModelPrice) {
   };
 }
 
-function parseLimit(input: z.infer<typeof limitInput>) {
+function parseLimit(input: z.infer<typeof limitInput> & { sharing?: "pool" | "each" }) {
   try {
     return {
       metric: input.metric,
@@ -214,6 +216,7 @@ function parseLimit(input: z.infer<typeof limitInput>) {
       mode: input.mode,
       max: input.max,
       model: input.model,
+      sharing: input.sharing,
     };
   } catch (error) {
     throw new HttpError(400, "invalid_request", (error as Error).message);
@@ -268,8 +271,19 @@ export function createAdminApp(deps: AdminDeps): Hono {
     name: g.name,
     created_at: g.createdAt,
     key_ids: groups.members(g.id).map((k) => k.id),
-    limits: listGroupLimits(db, g.id).map((l) => limitView(meter, l, now())),
+    limits: listGroupLimits(db, g.id).map((l) => groupLimitView(g.id, l)),
   });
+  /** A pooled limit shows the group's total; an `each` limit shows the busiest member key. */
+  const groupLimitView = (groupId: string, l: Limit) => {
+    if (l.sharing === "pool") return limitView(meter, l, now());
+    let busiest = limitView(meter, { ...l, keyId: null, groupId }, now());
+    busiest = { ...busiest, used: 0 };
+    for (const k of groups.members(groupId)) {
+      const v = limitView(meter, { ...l, keyId: k.id }, now());
+      if (v.used > busiest.used) busiest = v;
+    }
+    return busiest;
+  };
   const requireGroup = (id: string | null | undefined) => {
     if (id != null && !groups.get(id))
       throw new HttpError(400, "invalid_request", `Key group "${id}" does not exist.`);
@@ -1156,7 +1170,7 @@ export function createAdminApp(deps: AdminDeps): Hono {
   app.post("/key-groups/:id/limits", async (c) => {
     const group = groups.get(c.req.param("id"));
     if (!group) throw notFound("Key group");
-    const limit = groups.addLimit(group.id, parseLimit(await parse(c, limitInput)), now());
+    const limit = groups.addLimit(group.id, parseLimit(await parse(c, groupLimitInput)), now());
     audit?.record({
       category: "admin",
       action: "limit.create",
