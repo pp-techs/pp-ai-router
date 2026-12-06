@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { METRICS, type LimitMode, type Metric } from "@/api/types";
+import { METRICS, type LimitMode, type LimitSharing, type Metric } from "@/api/types";
 import { FormField } from "@/components/form-field";
 import { OptionSelect } from "@/components/option-select";
 import { Input } from "@/components/ui/input";
@@ -18,6 +18,10 @@ const WINDOW_LABELS: Record<string, string> = {
 const WINDOW_OPTIONS = [
   ...WINDOW_PRESETS.map((w) => ({ value: w, label: WINDOW_LABELS[w] ?? w })),
   { value: CUSTOM, label: "Custom…" },
+];
+const SHARING_OPTIONS = [
+  { value: "pool", label: "Shared pool (all keys together)" },
+  { value: "each", label: "Each key separately" },
 ];
 const MODE_OPTIONS = [
   { value: "fixed", label: "Fixed (UTC)" },
@@ -68,6 +72,19 @@ export function LimitFields({
           onChange={(e) => onChange({ max: e.target.value })}
         />
       </FormField>
+      {draft.sharing !== undefined && (
+        <FormField
+          label="Applies to"
+          hint="Pool: one total shared by every key in the group. Each key: every key gets this limit on its own usage."
+          className="col-span-2 sm:col-span-4"
+        >
+          <OptionSelect
+            value={draft.sharing}
+            options={SHARING_OPTIONS}
+            onValueChange={(v) => onChange({ sharing: v as LimitSharing })}
+          />
+        </FormField>
+      )}
       <FormField
         label="Model"
         hint="Glob matched against the requested model, e.g. gpt-4o or claude-*. Blank = every model."

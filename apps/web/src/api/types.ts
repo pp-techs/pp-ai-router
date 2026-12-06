@@ -19,6 +19,7 @@ export const METRICS = [
 ] as const;
 export type Metric = (typeof METRICS)[number];
 export type LimitMode = "fixed" | "rolling";
+export type LimitSharing = "pool" | "each";
 
 export interface ProviderType {
   type: string;
@@ -147,6 +148,8 @@ export interface LimitInput {
   max: number;
   /** `*` glob over requested model names; null = every model of the key. */
   model: string | null;
+  /** Group limits only: `pool` = one total for all keys, `each` = every key gets the limit on its own. */
+  sharing?: LimitSharing;
 }
 
 export interface Limit extends LimitInput {

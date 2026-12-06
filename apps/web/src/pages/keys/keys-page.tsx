@@ -7,6 +7,7 @@ import { PageHeader, Panel } from "@/components/page";
 import { ConfirmModal } from "@/components/confirm-modal";
 import { EmptyState, QueryBoundary } from "@/components/query-state";
 import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AddLimitModal } from "./add-limit-dialog";
 import { CreateKeyModal } from "./create-key-dialog";
 import { CreatedKeyModal } from "./created-key-dialog";
@@ -60,50 +61,64 @@ export function KeysPage() {
           </Button>
         }
       />
-      <QueryBoundary
-        query={keys}
-        isEmpty={(list) => list.length === 0}
-        empty={
-          <Panel>
-            <EmptyState
-              title="No API keys yet"
-              icon={KeyRoundIcon}
-              action={
-                <Button onClick={() => void createKey()}>
-                  <PlusIcon data-icon="inline-start" />
-                  Create key
-                </Button>
-              }
-            >
-              Create one to start sending requests through the router.
-            </EmptyState>
-          </Panel>
-        }
-      >
-        {(list) => (
-          <Panel flush>
-            <KeysTable
-              keys={list}
-              groupNames={groupNames}
-              onEdit={(k) => void EditKeyModal.show({ apiKey: k })}
-              onRotate={(k) => void rotateKey(k)}
-              onAddLimit={(k) =>
-                void AddLimitModal.show({ owner: { kind: "key", id: k.id, name: k.name } })
-              }
-              onDelete={(k) =>
-                void ConfirmModal.show({
-                  title: `Delete ${k.name}?`,
-                  message:
-                    "Clients using this key stop working immediately. Its usage history is kept.",
-                  confirmLabel: "Delete key",
-                  action: () => remove.mutateAsync(k.id),
-                })
-              }
-            />
-          </Panel>
-        )}
-      </QueryBoundary>
-      <GroupsPanel keys={keys.data ?? []} />
+      <Tabs defaultValue="keys">
+        <TabsList className="mb-4">
+          <TabsTrigger value="keys">
+            API keys{keys.data ? ` (${keys.data.length})` : ""}
+          </TabsTrigger>
+          <TabsTrigger value="groups">
+            Key groups{groups.data ? ` (${groups.data.length})` : ""}
+          </TabsTrigger>
+        </TabsList>
+        <TabsContent value="keys">
+          <QueryBoundary
+            query={keys}
+            isEmpty={(list) => list.length === 0}
+            empty={
+              <Panel>
+                <EmptyState
+                  title="No API keys yet"
+                  icon={KeyRoundIcon}
+                  action={
+                    <Button onClick={() => void createKey()}>
+                      <PlusIcon data-icon="inline-start" />
+                      Create key
+                    </Button>
+                  }
+                >
+                  Create one to start sending requests through the router.
+                </EmptyState>
+              </Panel>
+            }
+          >
+            {(list) => (
+              <Panel flush>
+                <KeysTable
+                  keys={list}
+                  groupNames={groupNames}
+                  onEdit={(k) => void EditKeyModal.show({ apiKey: k })}
+                  onRotate={(k) => void rotateKey(k)}
+                  onAddLimit={(k) =>
+                    void AddLimitModal.show({ owner: { kind: "key", id: k.id, name: k.name } })
+                  }
+                  onDelete={(k) =>
+                    void ConfirmModal.show({
+                      title: `Delete ${k.name}?`,
+                      message:
+                        "Clients using this key stop working immediately. Its usage history is kept.",
+                      confirmLabel: "Delete key",
+                      action: () => remove.mutateAsync(k.id),
+                    })
+                  }
+                />
+              </Panel>
+            )}
+          </QueryBoundary>
+        </TabsContent>
+        <TabsContent value="groups">
+          <GroupsPanel keys={keys.data ?? []} />
+        </TabsContent>
+      </Tabs>
     </>
   );
 }

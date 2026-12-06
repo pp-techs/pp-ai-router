@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { all, one, type Db } from "../db/database.ts";
 import { generateVirtualKey, hashKey } from "../crypto.ts";
 import { matchesAny } from "../glob.ts";
-import { toLimit, type Limit, type LimitMode, type Metric } from "./limits.ts";
+import { toLimit, type Limit, type LimitMode, type LimitSharing, type Metric } from "./limits.ts";
 
 export interface VirtualKey {
   id: string;
@@ -58,6 +58,8 @@ export interface NewLimit {
   max: number;
   /** `*` glob over requested model names; null = the whole key. */
   model: string | null;
+  /** Group limits only; default `pool`. */
+  sharing?: LimitSharing | undefined;
 }
 
 export class VirtualKeyStore {
@@ -213,9 +215,19 @@ export class KeyGroupStore {
     const id = randomUUID();
     this.#db
       .prepare(
-        "INSERT INTO limits (id, group_id, metric, window_sec, mode, max_value, model, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        "INSERT INTO limits (id, group_id, metric, window_sec, mode, max_value, model, sharing, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
       )
-      .run(id, groupId, input.metric, input.windowSec, input.mode, input.max, input.model, now);
+      .run(
+        id,
+        groupId,
+        input.metric,
+        input.windowSec,
+        input.mode,
+        input.max,
+        input.model,
+        input.sharing ?? "pool",
+        now,
+      );
     return toLimit(one(this.#db.prepare("SELECT * FROM limits WHERE id = ?"), id)!);
   }
 }
