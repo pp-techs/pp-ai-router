@@ -192,10 +192,11 @@ export function prepareSubscriptionRequest(
   }: { token: string; meta: Readonly<Record<string, string>>; baseUrl?: string },
 ): PreparedRequest {
   const { system, tools, tool_choice: toolChoice, messages } = payload;
-  const userSystem = withoutClientIdentity([
+  const clientSystem = [
     ...(typeof system === "string" ? [{ type: "text", text: system }] : []),
     ...(Array.isArray(system) ? system : []),
-  ]);
+  ];
+  const userSystem = withoutClientIdentity(clientSystem);
   const text = firstUserText(messages);
   const accountUuid = meta[ACCOUNT_UUID_KEY];
   const session = sessionId(accountUuid ?? token, text);
@@ -224,8 +225,9 @@ export function prepareSubscriptionRequest(
     : messages;
   const turn = resolveTurn(history, agent, session);
 
+  // Counted before the client's identity is stripped: a breakpoint there is still the client's own layout.
   const cached =
-    cacheBreakpoints({ ...payload, system: userSystem }) === 0
+    cacheBreakpoints({ ...payload, system: clientSystem }) === 0
       ? addBreakpoints(userSystem, history, agent)
       : { system: userSystem, messages: history };
 

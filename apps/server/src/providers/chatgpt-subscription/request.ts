@@ -247,9 +247,6 @@ function toText(body: Json): Json {
   return text;
 }
 
-/** The smallest `max_output_tokens` the Responses API takes (pi `MIN_OUTPUT_TOKENS`). */
-const MIN_OUTPUT_TOKENS = 16;
-
 export function toCodexRequest(body: Json): Json {
   if (!Array.isArray(body.messages)) throw new CodexRequestError("messages must be an array.");
 
@@ -322,7 +319,6 @@ export function toCodexRequest(body: Json): Json {
   const promptCacheKey = normalizePromptCacheKey(body.prompt_cache_key);
   const tools = toTools(body.tools);
   const choice = tools ? toToolChoice(body.tool_choice, tools) : undefined;
-  const maxTokens = body.max_completion_tokens ?? body.max_tokens;
   const reasoning = toReasoning(body);
   // pi's key order.
   return {
@@ -335,12 +331,10 @@ export function toCodexRequest(body: Json): Json {
     ...(promptCacheKey ? { prompt_cache_key: promptCacheKey } : {}),
     tool_choice: choice ?? "auto",
     parallel_tool_calls: body.parallel_tool_calls !== false,
-    ...(typeof maxTokens === "number" && maxTokens > 0
-      ? { max_output_tokens: Math.max(maxTokens, MIN_OUTPUT_TOKENS) }
-      : {}),
     ...(tools ? { tools } : {}),
     ...(reasoning ? { reasoning } : {}),
   };
-  // `temperature`, `top_p`, `stop`, the penalties and `service_tier` are not forwarded: pi sends `temperature`
-  // and `service_tier` only when its own user sets them, and the Codex backend refuses sampling parameters.
+  // `max_tokens`, `temperature`, `top_p`, `stop`, the penalties and `service_tier` are not forwarded: the
+  // Codex backend answers an output cap or a sampling parameter with 400 "Unsupported parameter" (pi does
+  // send `max_output_tokens`; omp does not).
 }

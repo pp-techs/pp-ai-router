@@ -294,7 +294,6 @@ describe("request translation", () => {
       "include",
       "tool_choice",
       "parallel_tool_calls",
-      "max_output_tokens",
     ]);
     expect(out).toEqual({
       model: "gpt-5.6-sol",
@@ -317,16 +316,7 @@ describe("request translation", () => {
       include: ["reasoning.encrypted_content"],
       tool_choice: "auto",
       parallel_tool_calls: true,
-      max_output_tokens: 100,
     });
-  });
-
-  it("sends the output cap like pi: at least 16, and none when the client set none", () => {
-    const cap = (body: Json) =>
-      translate({ messages: [{ role: "user", content: "x" }], ...body }).max_output_tokens;
-    expect(cap({})).toBeUndefined();
-    expect(cap({ max_tokens: 4 })).toBe(16);
-    expect(cap({ max_tokens: 100, max_completion_tokens: 200 })).toBe(200);
   });
 
   it("keys the prompt cache like pi: its first 64 characters", () => {
@@ -933,6 +923,20 @@ describe("adapter", () => {
     expect(up.calls[1]!.headers["x-client-request-id"]).toBeUndefined();
     expect(up.calls[1]!.headers["session-id"]).toBeUndefined();
     expect(up.calls[1]!.body.prompt_cache_key).toBeUndefined();
+  });
+
+  it("sends a session id a header cannot carry as its digest", async () => {
+    const up = fakeFetch(() => sseOf(okEvents()));
+    const res = await callOf(createChatgptSubscriptionAdapter({ fetch: up.fetch }), {
+      body: {
+        model: "gpt-5.6-sol",
+        messages: [{ role: "user", content: "hi" }],
+        prompt_cache_key: "会話",
+      },
+    });
+    expect(res.status).toBe(200);
+    expect(up.calls[0]!.headers["session-id"]).toMatch(/^[0-9a-f]{64}$/);
+    expect(up.calls[0]!.body.prompt_cache_key).toBe("会話");
   });
 
   it("takes the workspace from the token, and lets a custom header change the identity but not the transport", async () => {
