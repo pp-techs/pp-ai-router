@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { zstdDecompressSync } from "node:zlib";
 import { describe, expect, it } from "vite-plus/test";
 import { OAuthRefreshError, type OAuthTokens } from "../src/oauth/types.ts";
 import { ADAPTERS, type ProviderAdapter } from "../src/providers/adapter.ts";
@@ -9,7 +10,6 @@ import {
   AUTHORIZE_URL,
   CLIENT_ID,
   DEFAULT_BASE_URL,
-  ORIGINATOR,
   REDIRECT_URI,
   resolveResponsesUrl,
   SCOPES,
@@ -31,8 +31,6 @@ import { createHarness, type Harness } from "./harness.ts";
 
 const NOW = 1_800_000_000_000;
 const HOUR = 3_600_000;
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-const CHAT = { model: "gpt-5.6-sol", messages: [{ role: "user", content: "hi" }] };
 
 const b64 = (value: unknown) => Buffer.from(JSON.stringify(value)).toString("base64url");
 /** An unsigned JWT carrying `claims`, which is all the router ever reads from one. */
@@ -58,7 +56,12 @@ interface Seen {
 function fakeFetch(handler: (seen: Seen, n: number) => Response | Promise<Response>) {
   const calls: Seen[] = [];
   const fn = (async (url: string | URL, init?: RequestInit) => {
-    const raw = typeof init?.body === "string" ? init.body : "";
+    const raw =
+      init?.body instanceof Uint8Array
+        ? zstdDecompressSync(init.body).toString("utf8")
+        : typeof init?.body === "string"
+          ? init.body
+          : "";
     const headers = Object.fromEntries(new Headers(init?.headers).entries());
     const seen: Seen = {
       url: url.toString(),
@@ -92,12 +95,13 @@ describe("sign-in", () => {
       code_challenge_method: "S256",
       id_token_add_organizations: "true",
       codex_cli_simplified_flow: "true",
-      originator: ORIGINATOR,
+      originator: "pi",
       state: state.state,
     });
     expect(url.searchParams.get("code_challenge")).toBe(
       createHash("sha256").update(state.verifier).digest("base64url"),
     );
+    expect(SCOPES).toBe("openid profile email offline_access");
     expect(info.expiresAt).toBe(NOW + 10 * 60_000);
   });
 
@@ -185,15 +189,11 @@ describe("sign-in", () => {
     const up = fakeFetch(() => Response.json({ access_token: "new-access", expires_in: 7200 }));
     const provider = createChatgptSubscriptionOAuth({ fetch: up.fetch, now: () => NOW });
     const refreshed = await provider.refresh(stored);
-    // A refresh nearing expiry says so (codex-rs `RefreshReason`, as omp's `{refresh_reason}` resolves it).
     expect(up.calls[0]!.body).toEqual({
       grant_type: "refresh_token",
       client_id: CLIENT_ID,
       refresh_token: "rt-old",
-      refresh_reason: "proactive_expiry",
     });
-    await provider.refresh(stored, "unauthorized");
-    expect(up.calls[1]!.body).toMatchObject({ refresh_reason: "unauthorized_recovery" });
     expect(refreshed).toEqual({
       accessToken: "new-access",
       refreshToken: "rt-old",
@@ -269,93 +269,84 @@ const WEATHER = {
 describe("request translation", () => {
   const translate = (body: Json) => toCodexRequest({ model: "gpt-5.6-sol", ...body }) as Json;
 
-  it("sends a stored-nothing, always-streamed Responses request with the first system prompt as the leading base-instructions message", () => {
+  it("sends pi's request: stored nothing, always streamed, system prompts as developer items in place", () => {
     const out = translate({
       messages: [
         { role: "system", content: "Be brief." },
         { role: "developer", content: [{ type: "text", text: "Use metric units." }] },
         { role: "user", content: "hi" },
         { role: "assistant", content: "hello" },
-        { role: "user", content: [{ type: "text", text: "weather?" }] },
         { role: "system", content: "Reminder: answer in French." },
       ],
       max_tokens: 100,
-      max_completion_tokens: 100,
       temperature: 0.2,
       top_p: 0.5,
       stop: ["x"],
       service_tier: "priority",
       stream: false,
     });
-    // Like omp: the other system prompts are developer messages in front of the conversation.
-    expect(Object.keys(out)).toEqual(["model", "stream", "input", "store", "include"]);
+    expect(Object.keys(out)).toEqual([
+      "model",
+      "store",
+      "stream",
+      "input",
+      "text",
+      "include",
+      "tool_choice",
+      "parallel_tool_calls",
+      "max_output_tokens",
+    ]);
     expect(out).toEqual({
       model: "gpt-5.6-sol",
+      store: false,
       stream: true,
       input: [
-        {
-          type: "message",
-          role: "developer",
-          content: [{ type: "input_text", text: "Be brief." }],
-          internal_chat_message_metadata_passthrough: {
-            content_item_kinds: ["model.base_instructions"],
-          },
-        },
-        {
-          type: "message",
-          role: "developer",
-          content: [{ type: "input_text", text: "Use metric units." }],
-        },
-        {
-          type: "message",
-          role: "developer",
-          content: [{ type: "input_text", text: "Reminder: answer in French." }],
-        },
+        { role: "developer", content: "Be brief." },
+        { role: "developer", content: "Use metric units." },
         { role: "user", content: [{ type: "input_text", text: "hi" }] },
         {
           type: "message",
           role: "assistant",
           content: [{ type: "output_text", text: "hello", annotations: [] }],
           status: "completed",
+          id: "msg_pi_3",
         },
-        { role: "user", content: [{ type: "input_text", text: "weather?" }] },
+        { role: "developer", content: "Reminder: answer in French." },
       ],
-      store: false,
+      text: { verbosity: "low" },
       include: ["reasoning.encrypted_content"],
+      tool_choice: "auto",
+      parallel_tool_calls: true,
+      max_output_tokens: 100,
     });
   });
 
-  it("keys the prompt cache like omp: a short key as is, a long one hashed", () => {
+  it("sends the output cap like pi: at least 16, and none when the client set none", () => {
+    const cap = (body: Json) =>
+      translate({ messages: [{ role: "user", content: "x" }], ...body }).max_output_tokens;
+    expect(cap({})).toBeUndefined();
+    expect(cap({ max_tokens: 4 })).toBe(16);
+    expect(cap({ max_tokens: 100, max_completion_tokens: 200 })).toBe(200);
+  });
+
+  it("keys the prompt cache like pi: its first 64 characters", () => {
     const key = (value: unknown) =>
       translate({ messages: [{ role: "user", content: "x" }], prompt_cache_key: value })
         .prompt_cache_key;
     expect(key("conversation-1")).toBe("conversation-1");
     expect(key("")).toBeUndefined();
     expect(key(undefined)).toBeUndefined();
-    const long = key("k".repeat(100));
-    expect(long).toMatch(/^pc_[0-9a-z]+$/);
-    expect(long).toBe(key("k".repeat(100)));
+    expect(key("k".repeat(100))).toBe("k".repeat(64));
   });
 
-  it("supplies instructions when the client sent none, and asks the system prompt when it is all there is", () => {
-    const baseOf = (out: Json) => (out.input as Json[])[0];
-    expect(baseOf(translate({ messages: [{ role: "user", content: "hi" }] }))).toMatchObject({
-      role: "developer",
-      content: [{ type: "input_text", text: "You are a helpful assistant." }],
-    });
-    const only = translate({ messages: [{ role: "system", content: "Say hi." }] });
-    expect((only.input as Json[]).slice(1)).toEqual([
-      { type: "message", role: "user", content: [{ type: "input_text", text: "Say hi." }] },
+  it("sends no instructions of its own, and asks the system prompt when it is all there is", () => {
+    expect(translate({ messages: [{ role: "user", content: "hi" }] }).input).toEqual([
+      { role: "user", content: [{ type: "input_text", text: "hi" }] },
     ]);
-    // Without a cache key the base-instructions message carries no id.
-    expect(baseOf(only)).toEqual({
-      type: "message",
-      role: "developer",
-      content: [{ type: "input_text", text: "Say hi." }],
-      internal_chat_message_metadata_passthrough: {
-        content_item_kinds: ["model.base_instructions"],
-      },
-    });
+    expect(translate({ messages: [{ role: "system", content: "Say hi." }] }).input).toEqual([
+      { role: "developer", content: "Say hi." },
+      { role: "user", content: [{ type: "input_text", text: "Say hi." }] },
+    ]);
     expect(() => translate({ messages: [] })).toThrow("at least one");
     // Blank messages carry nothing.
     expect(() => translate({ messages: [{ role: "user", content: "  " }] })).toThrow(
@@ -376,8 +367,8 @@ describe("request translation", () => {
         },
       ],
     });
-    // Text first, then the images; the detail is always on the wire.
-    expect(out.input[1].content).toEqual([
+    // The parts keep their order; the detail is always on the wire.
+    expect(out.input[0].content).toEqual([
       { type: "input_text", text: "what is this" },
       { type: "input_image", detail: "high", image_url: "https://x.test/a.png" },
       { type: "input_image", detail: "auto", image_url: "data:image/png;base64,AAAA" },
@@ -442,32 +433,30 @@ describe("request translation", () => {
     expect(out.tool_choice).toEqual({ type: "function", name: "get_weather" });
     expect(out.parallel_tool_calls).toBe(false);
 
-    const sanitized = out.input[4].call_id as string;
+    const sanitized = out.input[3].call_id as string;
     expect(sanitized).toMatch(/^weird_id_with_chars_[0-9a-z]+$/);
-    expect(out.input.slice(2)).toEqual([
+    expect(out.input.slice(1)).toEqual([
       {
         type: "message",
         role: "assistant",
         content: [{ type: "output_text", text: "Checking.", annotations: [] }],
         status: "completed",
+        id: "msg_pi_1",
       },
       {
         type: "function_call",
-        status: "completed",
         call_id: "call_1",
         name: "get_weather",
         arguments: '{"city":"Oslo"}',
       },
       {
         type: "function_call",
-        status: "completed",
         call_id: sanitized,
         name: "get_weather",
         arguments: "{}",
       },
       {
         type: "function_call",
-        status: "completed",
         call_id: "call_3",
         name: "get_weather",
         arguments: '{"city":"Rome"}',
@@ -490,8 +479,8 @@ describe("request translation", () => {
     const choice = (tool_choice: unknown, tools = [WEATHER]) =>
       translate({ messages: [{ role: "user", content: "x" }], tools, tool_choice }).tool_choice;
     expect(choice("required")).toBe("required");
-    // A function the request does not offer is dropped, like omp.
-    expect(choice({ type: "function", function: { name: "nope" } })).toBeUndefined();
+    // A function the request does not offer falls back to `auto`.
+    expect(choice({ type: "function", function: { name: "nope" } })).toBe("auto");
     expect(() =>
       translate({ messages: [{ role: "user", content: "x" }], tools: [{ type: "web_search" }] }),
     ).toThrow("function tools");
@@ -607,9 +596,10 @@ describe("request translation", () => {
       },
     });
     expect(text({ response_format: { type: "json_object" } })).toEqual({
+      verbosity: "low",
       format: { type: "json_object" },
     });
-    expect(text({ response_format: { type: "text" } })).toBeUndefined();
+    expect(text({ response_format: { type: "text" } })).toEqual({ verbosity: "low" });
     expect(() =>
       text({ response_format: { type: "json_schema", json_schema: { name: "x" } } }),
     ).toThrow("schema is required");
@@ -902,64 +892,29 @@ describe("adapter", () => {
 
     const sent = up.calls[0]!;
     expect(sent.url).toBe("https://chatgpt.com/backend-api/codex/responses");
-    // omp's identity, headers and all.
-    expect(sent.headers).toMatchObject({
+    // pi's identity and SSE headers, and nothing of the Codex CLI's.
+    expect(sent.headers).toEqual({
       authorization: `Bearer ${accessToken()}`,
       "chatgpt-account-id": ACCOUNT,
-      originator: "omp",
-      version: "0.172.0",
+      originator: "pi",
       "user-agent": USER_AGENT,
+      "openai-beta": "responses=experimental",
       accept: "text/event-stream",
       "content-type": "application/json",
+      "content-encoding": "zstd",
       "session-id": "conv-1",
       "x-client-request-id": "conv-1",
-      "x-codex-routing-hint": "model=gpt-5.6-sol",
     });
-    // The legacy session pair is gone (omp 19.1.0): `session-id` alone carries the cache affinity.
-    expect(sent.headers.session_id).toBeUndefined();
-    expect(sent.headers.conversation_id).toBeUndefined();
-    expect(USER_AGENT).toBe("omp/19.4.5");
-    // codex-rs (and omp since 18.17) sends `OpenAI-Beta` only on the WebSocket handshake: HTTP carries none.
-    expect(sent.headers["openai-beta"]).toBeUndefined();
-    expect(sent.headers["thread-id"]).toMatch(UUID);
-    expect(sent.headers["x-codex-window-id"]).toMatch(UUID);
-    expect(sent.headers["x-codex-installation-id"]).toBeUndefined();
-    expect(sent.headers["x-oai-attestation"]).toBeUndefined();
-    expect(sent.headers["x-openai-internal-codex-residency"]).toBeUndefined();
-    const turn = JSON.parse(sent.headers["x-codex-turn-metadata"]!);
-    expect(turn).toMatchObject({
-      session_id: "conv-1",
-      thread_id: sent.headers["thread-id"],
-      window_id: sent.headers["x-codex-window-id"],
-      request_kind: "turn",
-    });
-    expect(sent.body.client_metadata).toEqual({
-      "x-codex-installation-id": turn.installation_id,
-      session_id: "conv-1",
-      thread_id: turn.thread_id,
-      "x-codex-window-id": turn.window_id,
-      turn_id: turn.turn_id,
-      "x-codex-turn-metadata": sent.headers["x-codex-turn-metadata"],
-    });
+    expect(USER_AGENT).toMatch(/^pi\/1\.8\.0 \(\w+; (node|bun)\/v?[\d.]+; \w+\)$/);
     expect(sent.body).toMatchObject({
       model: "gpt-5.6-sol",
       store: false,
       stream: true,
       prompt_cache_key: "conv-1",
     });
-    // Since codex-rs 0.162 the base instructions are the leading developer message of the input, not a
-    // top-level field; the routing fields lead the body (0.161), ahead of `input`.
     expect(sent.body.instructions).toBeUndefined();
-    expect(Object.keys(sent.body).slice(0, 3)).toEqual(["model", "stream", "input"]);
-    expect((sent.body.input as Json[])[0]).toEqual({
-      id: "msg_5d048413-a136-57c3-9727-8ffafe7f50f9",
-      type: "message",
-      role: "developer",
-      content: [{ type: "input_text", text: "Be brief." }],
-      internal_chat_message_metadata_passthrough: {
-        content_item_kinds: ["model.base_instructions"],
-      },
-    });
+    expect(sent.body.client_metadata).toBeUndefined();
+    expect((sent.body.input as Json[])[0]).toEqual({ role: "developer", content: "Be brief." });
 
     // Always streamed upstream, whatever the client asked for.
     const sse = await callOf(adapter, { stream: true });
@@ -974,45 +929,34 @@ describe("adapter", () => {
     ]);
     expect(parsed.at(-1).usage.total_tokens).toBe(19);
     expect(up.calls[1]!.body.stream).toBe(true);
-    // Without a cache key the session is fresh and the cache-affinity headers are left out, like omp.
+    // Without a cache key the session headers are left out.
     expect(up.calls[1]!.headers["x-client-request-id"]).toBeUndefined();
-    expect(up.calls[1]!.headers["session-id"]).toMatch(UUID);
+    expect(up.calls[1]!.headers["session-id"]).toBeUndefined();
     expect(up.calls[1]!.body.prompt_cache_key).toBeUndefined();
-    // A session keeps its thread and window across requests.
-    await callOf(adapter, { body: { ...CHAT, prompt_cache_key: "conv-1" } });
-    expect(up.calls[2]!.headers["thread-id"]).toBe(sent.headers["thread-id"]);
-    expect(up.calls[2]!.headers["x-codex-window-id"]).toBe(sent.headers["x-codex-window-id"]);
-    expect(up.calls[2]!.headers["x-codex-turn-metadata"]).not.toBe(
-      sent.headers["x-codex-turn-metadata"],
-    );
   });
 
-  it("takes the workspace from the token, declares residency, and lets only the residency be overridden", async () => {
+  it("takes the workspace from the token, and lets a custom header change the identity but not the transport", async () => {
     const up = fakeFetch(() => sseOf(okEvents()));
     const adapter = createChatgptSubscriptionAdapter({ fetch: up.fetch });
-    const token = jwt({
-      "https://api.openai.com/auth": {
-        chatgpt_account_id: "from-token",
-        chatgpt_data_residency: "eu",
-      },
-    });
+    const token = accessToken("from-token");
     await callOf(adapter, {
       token,
       meta: { account_id: "stored" },
       baseUrl: "http://127.0.0.1:9/backend-api/codex/",
-      headers: { originator: "custom", "OpenAI-Beta": "responses=experimental", "x-extra": "1" },
+      headers: {
+        originator: "custom",
+        "OpenAI-Beta": "other",
+        "x-openai-internal-codex-residency": "eu",
+      },
     });
     const sent = up.calls[0]!;
     expect(sent.url).toBe("http://127.0.0.1:9/backend-api/codex/responses");
     expect(sent.headers).toMatchObject({
       "chatgpt-account-id": "from-token",
+      originator: "custom",
+      "openai-beta": "responses=experimental",
       "x-openai-internal-codex-residency": "eu",
-      originator: "omp",
-      "x-extra": "1",
     });
-    expect(sent.headers["openai-beta"]).toBeUndefined();
-    await callOf(adapter, { token, headers: { "x-openai-internal-codex-residency": "us" } });
-    expect(up.calls[1]!.headers["x-openai-internal-codex-residency"]).toBe("us");
   });
 
   it("reports unrepresentable requests as 400 without calling upstream", async () => {

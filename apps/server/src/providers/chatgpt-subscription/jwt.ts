@@ -1,5 +1,5 @@
 // Adapted from can1357/oh-my-pi (MIT): packages/ai registry/oauth/openai-codex.ts (getTokenProfile),
-// packages/catalog wire/codex.ts (getCodexAccountId, getCodexResidency).
+// packages/catalog wire/codex.ts (getCodexAccountId).
 import { isRecord } from "../anthropic/json.ts";
 import { JWT_AUTH_CLAIM, JWT_PROFILE_CLAIM } from "./constants.ts";
 
@@ -43,15 +43,4 @@ export function readIdentity(...tokens: (string | undefined)[]): TokenIdentity {
     identity.plan ??= text(auth.chatgpt_plan_type)?.toLowerCase();
   }
   return identity;
-}
-
-/**
- * The data residency of a region-pinned enterprise workspace. Such a workspace answers 401 "Workspace is
- * not authorized in this region" unless the client declares it; the access token already carries it
- * (`chatgpt_data_residency`, else `chatgpt_compute_residency`).
- */
-export function readResidency(accessToken: string): string | undefined {
-  const auth = decodeJwtPayload(accessToken)?.[JWT_AUTH_CLAIM];
-  if (!isRecord(auth)) return undefined;
-  return text(auth.chatgpt_data_residency) ?? text(auth.chatgpt_compute_residency);
 }

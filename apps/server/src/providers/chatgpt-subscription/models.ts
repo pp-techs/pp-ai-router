@@ -9,9 +9,10 @@ const model = (id: string, name: string, contextWindow: number): ModelInfo => ({
   maxOutputTokens: 128_000,
   inputModalities: ["text", "image"],
   outputModalities: ["text"],
-  // `max_tokens`, `temperature` and the other sampling parameters are deliberately absent: the Codex
-  // backend refuses them, so the adapter does not forward them.
+  // `temperature` and the other sampling parameters are deliberately absent: the Codex backend refuses
+  // them, so the adapter does not forward them.
   supportedParameters: [
+    "max_tokens",
     "tools",
     "tool_choice",
     "parallel_tool_calls",

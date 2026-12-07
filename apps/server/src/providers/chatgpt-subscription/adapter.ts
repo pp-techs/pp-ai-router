@@ -1,4 +1,4 @@
-// Adapted from can1357/oh-my-pi (MIT) and lidge-jun/opencodex (MIT)
+// Adapted from earendil-works/pi (MIT), can1357/oh-my-pi (MIT) and lidge-jun/opencodex (MIT)
 import { errorBody } from "../../errors.ts";
 import type { ProviderAdapter } from "../adapter.ts";
 import { respond } from "../chunks.ts";
@@ -9,14 +9,14 @@ import { createChatgptSubscriptionOAuth, type OAuthDeps } from "./oauth.ts";
 import { fetchCodexQuota, modelScope, parseRateLimitHeaders } from "./quota.ts";
 import { CodexRequestError, toCodexRequest } from "./request.ts";
 import { codexChunks } from "./stream.ts";
-import { codexIdentity, requestHeaders } from "./wire.ts";
+import { compressBody, requestHeaders } from "./wire.ts";
 
 /**
  * OpenAI models billed to a signed-in ChatGPT Plus/Pro/Team account instead of an API key: the canonical
  * chat-completions request is translated into a Codex Responses request (`{base_url}/codex/responses`,
  * always streamed, never stored) and the Responses SSE is mapped back to chat-completions chunks, or
- * aggregated for a client that did not stream. The token is a Bearer and the request presents oh-my-pi's
- * Codex identity (originator `omp`, version, user agent, workspace id, session/thread/turn metadata). Upstream failures are passed on with their status; a
+ * aggregated for a client that did not stream. The token is a Bearer and the request is pi's
+ * (originator `pi`, user agent, workspace id, session id, zstd-compressed body). Upstream failures are passed on with their status; a
  * spent usage limit is a 429 with the reset time as `retry-after`. Every answer's `x-codex-*` rate-limit
  * headers update the account's quota, and Spark models are a separate model scope of it.
  */
@@ -42,12 +42,10 @@ export function createChatgptSubscriptionAdapter(deps: OAuthDeps = {}): Provider
       // The backend derives prompt-cache affinity from the session: a client's cache key keeps one.
       const sessionId =
         typeof payload.prompt_cache_key === "string" ? payload.prompt_cache_key : undefined;
-      const identity = codexIdentity(sessionId);
-      payload.client_metadata = identity.clientMetadata;
       const res = await doFetch(resolveResponsesUrl(baseUrl), {
         method: "POST",
-        headers: requestHeaders(token, headers, String(payload.model), sessionId, identity),
-        body: JSON.stringify(payload),
+        headers: requestHeaders(token, headers, sessionId),
+        body: compressBody(JSON.stringify(payload)),
         signal,
       });
       const allowance = observe && parseRateLimitHeaders(res.headers, res.ok);
