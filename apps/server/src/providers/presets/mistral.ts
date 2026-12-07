@@ -46,7 +46,7 @@ function splitChoices(json: unknown): void {
 
 function rewriteLine(line: string): string {
   // Plain text deltas, the usual case, are passed on byte for byte.
-  if (!line.startsWith("data:") || !line.includes('"content":[')) return line;
+  if (!line.startsWith("data:") || !/"content"\s*:\s*\[/.test(line)) return line;
   try {
     const json: unknown = JSON.parse(line.slice(5));
     splitChoices(json);

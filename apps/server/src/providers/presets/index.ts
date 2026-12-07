@@ -20,7 +20,12 @@ const effort =
     else if (asked.effort) body.reasoning_effort = map(asked.effort);
   };
 
-const noReasoningField = () => {};
+/** `effort` on a scale of the model's own: the nearest level at or below the one asked, else its lowest. */
+function nearest(effort: string, levels: readonly string[]): string {
+  const scale = ["minimal", "low", "medium", "high", "xhigh", "max"];
+  const asked = scale.indexOf(effort);
+  return levels.findLast((level) => scale.indexOf(level) <= asked) ?? levels[0]!;
+}
 
 const thinkingType: ChatVendor["reasoning"] = (body, asked) => {
   if (asked) body.thinking = { type: asked.on ? "enabled" : "disabled" };
@@ -103,13 +108,34 @@ const google: ChatVendor = {
   finish: (body, { model }) => addThoughtSignatures(body, model),
 };
 
+/** Levels per Grok reasoning model (docs.x.ai, reasoning guide). Only 4.3 can switch reasoning off. */
+function grokLevels(model: string): readonly string[] | undefined {
+  if (/^grok-4\.3(-|$)/.test(model)) return ["low", "medium"];
+  if (/^grok-4\.5(-|$)/.test(model) || model.startsWith("grok-3-mini"))
+    return ["low", "medium", "high"];
+  if (/^grok-4\.[67](-|$)/.test(model)) return ["low", "medium", "high", "xhigh"];
+  return undefined;
+}
+
 const xai: ChatVendor = {
   type: "xai",
   label: "xAI (Grok)",
   baseUrl: "https://api.x.ai/v1",
   maxTokensField: "max_completion_tokens",
   replay: drop,
-  reasoning: effort((model) => model.startsWith("grok-3-mini"), upToHigh),
+  reasoning(body, asked, model) {
+    const levels = grokLevels(model);
+    if (!asked || !levels) return;
+    if (asked.on && asked.effort) body.reasoning_effort = nearest(asked.effort, levels);
+    else if (!asked.on && model.startsWith("grok-4.3")) body.reasoning_effort = "none";
+  },
+  finish(body, { model }) {
+    // Reasoning models answer 400 to these.
+    if (!grokLevels(model)) return;
+    delete body.stop;
+    delete body.presence_penalty;
+    delete body.frequency_penalty;
+  },
 };
 
 const groq: ChatVendor = {
@@ -162,7 +188,12 @@ const mistral: ChatVendor = {
   replay: drop,
   reasoning(body, asked, model) {
     if (!asked) return;
-    if (mistralTakesEffort(model)) body.reasoning_effort = asked.on ? "high" : "none";
+    if (model.startsWith("mistral-large-4")) {
+      // Large 4 has levels but no `none`.
+      if (asked.on && asked.effort) {
+        body.reasoning_effort = nearest(asked.effort, ["low", "medium", "high"]);
+      }
+    } else if (mistralTakesEffort(model)) body.reasoning_effort = asked.on ? "high" : "none";
     else if (model.startsWith("magistral") && asked.on) body.prompt_mode = "reasoning";
   },
   finish(body, { sessionId }) {
@@ -257,7 +288,12 @@ const nvidia: ChatVendor = {
   baseUrl: "https://integrate.api.nvidia.com/v1",
   maxTokensField: "max_tokens",
   replay: keep,
-  reasoning: noReasoningField,
+  // Of NIM's models, only Nemotron 3 Super is known here to take an effort.
+  reasoning(body, asked, model) {
+    if (!asked || !model.includes("nemotron-3-super")) return;
+    if (!asked.on) body.reasoning_effort = "none";
+    else if (asked.effort) body.reasoning_effort = nearest(asked.effort, ["low", "high"]);
+  },
   headers: { "nvcf-poll-seconds": "3600" },
 };
 

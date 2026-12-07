@@ -132,7 +132,8 @@ describe("vendor provider types", () => {
       ],
     };
     const { h, up, key } = await vendor("mistral", () =>
-      sse([`data: ${JSON.stringify(chunk)}\n\n`, "data: [DONE]\n\n"]),
+      // Spaced as JSON allows, so the rewrite cannot rely on compact output.
+      sse([`data: ${JSON.stringify(chunk, null, 1).replaceAll("\n", "")}\n\n`, "data: [DONE]\n\n"]),
     );
     const res = await h.chat(key, {
       model: "v/mistral-medium-latest",
@@ -186,5 +187,25 @@ describe("vendor provider types", () => {
     expect(message.content[0]).toMatchObject({ type: "thinking", thinking: "why" });
     expect(message.usage.cache_read_input_tokens).toBe(40);
     expect(up.calls[0]!.body.max_tokens).toBe(20);
+  });
+
+  it("sends each model only the effort levels it takes", async () => {
+    const cases = [
+      ["xai", "grok-4.7", "max", "xhigh"],
+      ["xai", "grok-4.5", "xhigh", "high"],
+      ["xai", "grok-4.3", "none", "none"],
+      ["xai", "grok-4.5", "none", undefined],
+      ["xai", "grok-4.20-0309-reasoning", "low", undefined],
+      ["mistral", "mistral-large-4-0", "minimal", "low"],
+      ["mistral", "mistral-large-4-0", "none", undefined],
+      ["nvidia", "nvidia/nemotron-3-super-120b-a12b", "medium", "low"],
+      ["nvidia", "nvidia/nemotron-3-super-120b-a12b", "none", "none"],
+    ] as const;
+    for (const [type, model, asked, expected] of cases) {
+      const messages = [{ role: "user", content: "hi" }];
+      const { body } = await sent(type, { model, messages, reasoning_effort: asked, stop: ["x"] });
+      expect([model, asked, body.reasoning_effort]).toEqual([model, asked, expected]);
+      expect("stop" in body).toBe(!/grok-4\.[3567]/.test(model));
+    }
   });
 });
