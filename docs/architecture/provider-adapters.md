@@ -10,7 +10,7 @@
 | `anthropic`            | `providers/anthropic.ts`          | API key (`x-api-key`)             | fetched, paginated              | adapted from opencodex |
 | `claude-subscription`  | `providers/claude-subscription/`  | Claude Pro/Max OAuth (paste flow) | fetched, paginated              | adapted from oh-my-pi  |
 | `antigravity`          | `providers/antigravity/`          | Google OAuth (paste flow)         | static list                     | adapted from opencodex |
-| `chatgpt-subscription` | `providers/chatgpt-subscription/` | ChatGPT OAuth (paste flow)        | static list                     | adapted from oh-my-pi  |
+| `chatgpt-subscription` | `providers/chatgpt-subscription/` | ChatGPT OAuth (paste flow)        | static list                     | pi and oh-my-pi        |
 | `kiro`                 | `providers/kiro/`                 | AWS SSO OIDC (device flow)        | static list                     | adapted from opencodex |
 
 The adapted adapters keep opencodex's wire knowledge but target this repo's chat-completions interface; see [../project-pdr/opencodex-origin.md](../project-pdr/opencodex-origin.md) for what was ported and what was not.

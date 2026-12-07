@@ -10,8 +10,6 @@ import {
   CLIENT_ID,
   EFFORT_BETA,
   REDIRECT_URI,
-  REFRESH_SCOPES,
-  REFRESH_URL,
   SCOPES,
   SYSTEM_INSTRUCTION,
   TOKEN_URL,
@@ -125,7 +123,7 @@ function fakeTokenEndpoint(validTokens: Set<string>) {
         },
       });
     }
-    if (url !== TOKEN_URL && url !== REFRESH_URL) return fetch(input, init);
+    if (url !== TOKEN_URL) return fetch(input, init);
     calls.push(JSON.parse(String(init?.body as string)) as Record<string, string>);
     headers.push(new Headers(init?.headers));
     const failure = failures.shift();
@@ -209,6 +207,7 @@ describe("sign-in", () => {
       quota: true,
     });
     expect(`${authUrl.origin}${authUrl.pathname}`).toBe("https://claude.ai/oauth/authorize");
+    expect(REDIRECT_URI).toBe("https://platform.claude.com/oauth/code/callback");
     expect(Object.fromEntries(authUrl.searchParams)).toMatchObject({
       client_id: CLIENT_ID,
       response_type: "code",
@@ -688,19 +687,18 @@ describe("token lifecycle", () => {
     );
   });
 
-  it("renews on platform.claude.com with Claude Code's scope set, and without scope when the grant predates one", async () => {
+  it("renews on platform.claude.com without a scope, like pi, and does not retry a refusal", async () => {
     const s = await setup();
     await s.login();
-    // The grant is refused whole for a scope it was issued before: one more request, no `scope`.
-    s.token.failures.push(Response.json({ error: "invalid_scope" }, { status: 400 }));
     s.h.clock.now += HOUR;
     expect((await chat(s, {})).status).toBe(200);
-    const [asked, retried] = s.token.calls.slice(-2);
-    expect(asked).toMatchObject({ grant_type: "refresh_token", scope: REFRESH_SCOPES });
-    expect(retried).toMatchObject({ grant_type: "refresh_token", refresh_token: "rt-1" });
-    expect(retried).not.toHaveProperty("scope");
-    // Any other 400 is not retried.
-    s.token.failures.push(Response.json({ error: "invalid_request" }, { status: 400 }));
+    expect(TOKEN_URL).toBe("https://platform.claude.com/v1/oauth/token");
+    expect(s.token.calls.at(-1)).toEqual({
+      grant_type: "refresh_token",
+      client_id: CLIENT_ID,
+      refresh_token: "rt-1",
+    });
+    s.token.failures.push(Response.json({ error: "invalid_scope" }, { status: 400 }));
     s.h.clock.now += HOUR;
     const before = s.token.calls.length;
     expect((await chat(s, {})).status).toBeGreaterThanOrEqual(500);
@@ -920,12 +918,13 @@ describe("account identity", () => {
     expect(await down.login()).toMatchObject({ accessToken: "at", account: undefined, extra: {} });
   });
 
-  it("refreshes with the SDK's OAuth headers (not on the code exchange) and never rewrites the organization", async () => {
+  it("sends pi's token headers on exchange and refresh, and never rewrites the organization", async () => {
     const s = signIn({ token: { account: { uuid: "u1", email_address: "a@b.c" } } });
     const tokens = await s.login();
     const first = s.tokenHeaders[0]!;
     expect(first.get("anthropic-beta")).toBeNull();
     expect(first.get("user-agent")).toBeNull();
+    expect(first.get("accept")).toBe("application/json");
 
     const pinned = {
       ...tokens,
@@ -948,11 +947,10 @@ describe("account identity", () => {
       },
     }).refresh(pinned);
     const sent = s.tokenHeaders[1]!;
-    // Claude Code renews through axios on platform.claude.com: its default headers, no SDK identity or beta.
-    expect(refreshUrl).toBe(REFRESH_URL);
-    expect(refreshBody.scope).toBe(REFRESH_SCOPES);
-    expect(sent.get("accept")).toBe("application/json, text/plain, */*");
-    expect(sent.get("user-agent")).toMatch(/^axios\/\d+\.\d+\.\d+$/);
+    expect(refreshUrl).toBe(TOKEN_URL);
+    expect(refreshBody).not.toHaveProperty("scope");
+    expect(sent.get("accept")).toBe("application/json");
+    expect(sent.get("user-agent")).toBeNull();
     expect(sent.get("anthropic-beta")).toBeNull();
     expect(refreshed.extra).toMatchObject({
       organization_uuid: "o-login",

@@ -1,10 +1,8 @@
-// Adapted from can1357/oh-my-pi (MIT): packages/ai providers/openai-codex/request-transformer.ts,
-// providers/openai-codex-responses.ts (buildTransformedCodexRequestBody, convertMessages,
-// convertOpenAICodexResponsesTools, normalizeCodexToolChoice), providers/openai-shared.ts
-// (normalizeOpenAIPromptCacheKey, convertResponses* helpers), utils/schema/normalize.ts
-// (sanitizeSchemaForOpenAIResponses) and lidge-jun/opencodex (MIT) for the chat-completions side
-// (response_format, message roles, the non-strict tool default), which omp's agent context has no
-// counterpart for.
+// Request shape adapted from earendil-works/pi (MIT): packages/ai/src/api/openai-codex-responses.ts
+// (buildRequestBody), api/openai-responses-shared.ts (message and tool conversion), api/openai-prompt-cache.ts.
+// Call-id repair, tool pairing and schema sanitising are adapted from can1357/oh-my-pi (MIT), and the
+// chat-completions side (response_format, message roles) from lidge-jun/opencodex (MIT): pi's own transcript
+// has no counterpart for them.
 /**
  * Canonical OpenAI chat-completions request -> Codex Responses request body (`POST {base}/codex/responses`).
  */
@@ -16,50 +14,6 @@ type Json = Record<string, unknown>;
 
 /** Thrown for input the Codex backend cannot represent; the adapter turns it into a 400 the client can read. */
 export class CodexRequestError extends Error {}
-
-/**
- * The base instructions text: the first system prompt. omp always has one, a chat-completions client may
- * not, so this stands in then (omp drops empty instructions; what the backend does with none is unobserved).
- * It travels as the leading developer message of the input ({@link baseInstructionsItem}), not as a
- * top-level `instructions` field.
- */
-const DEFAULT_INSTRUCTIONS = "You are a helpful assistant.";
-
-/** Content-item kind codex-rs tags its base-instructions developer message with. */
-const BASE_INSTRUCTIONS_KIND = "model.base_instructions";
-
-/** UUID namespace OID (RFC 4122): what omp's `Bun.randomUUIDv5(name, "oid")` resolves to. */
-const UUID_NAMESPACE_OID = "6ba7b812-9dad-11d1-80b4-00c04fd430c8";
-
-/** RFC 4122 version-5 UUID (SHA-1 of the namespace bytes then the name), as `Bun.randomUUIDv5`. */
-function uuidV5(name: string, namespace: string): string {
-  const hash = createHash("sha1")
-    .update(Buffer.from(namespace.replace(/-/g, ""), "hex"))
-    .update(name, "utf8")
-    .digest();
-  hash[6] = (hash[6]! & 0x0f) | 0x50;
-  hash[8] = (hash[8]! & 0x3f) | 0x80;
-  const hex = hash.subarray(0, 16).toString("hex");
-  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
-}
-
-/**
- * The base instructions as a leading developer message, as codex-rs has sent them since 0.162
- * (openai/codex#51156) in place of a top-level `instructions` (omp `moveCodexInstructionsToInput`): tagged
- * `model.base_instructions`, with id `msg_<uuidv5(uuidv5(OID, thread), text)>`. The thread is the prompt
- * cache key, so the id is stable across retries and resumed sessions; without a key the id is omitted.
- */
-function baseInstructionsItem(text: string, promptCacheKey: string | undefined): Json {
-  return {
-    ...(promptCacheKey
-      ? { id: `msg_${uuidV5(text, uuidV5(promptCacheKey, UUID_NAMESPACE_OID))}` }
-      : {}),
-    type: "message",
-    role: "developer",
-    content: [{ type: "input_text", text }],
-    internal_chat_message_metadata_passthrough: { content_item_kinds: [BASE_INSTRUCTIONS_KIND] },
-  };
-}
 
 /** Placeholder output for a tool call whose result never landed in the input (omp `CODEX_INTERRUPTED_TOOL_OUTPUT`). */
 const INTERRUPTED_TOOL_OUTPUT =
@@ -74,14 +28,10 @@ const wellFormed = (text: string) =>
 const hash36 = (text: string) =>
   createHash("sha256").update(text).digest().readBigUInt64BE(0).toString(36);
 
-/**
- * A prompt-cache identity at the wire limit: at most 64 well-formed characters, else a hash of them
- * (omp `normalizeOpenAIPromptCacheKey`).
- */
+/** A prompt-cache identity at the wire limit: its first 64 characters (pi `clampOpenAIPromptCacheKey`). */
 export function normalizePromptCacheKey(value: unknown): string | undefined {
   if (typeof value !== "string" || value.length === 0) return undefined;
-  const text = wellFormed(value);
-  return text.length <= 64 ? text : `pc_${hash36(text)}`;
+  return Array.from(wellFormed(value)).slice(0, 64).join("");
 }
 
 /**
@@ -103,22 +53,21 @@ export function sanitizeCallId(rawCallId: string): string {
 
 const IMAGE_DETAILS: readonly string[] = ["auto", "low", "high"];
 
-/** Content string / parts -> `input_text`/`input_image` parts (user) or `output_text` parts (assistant). Text first, then images, blank text dropped. */
+/** Content string / parts -> `input_text`/`input_image` parts (user) or `output_text` parts (assistant), in the client's order, blank text dropped. */
 function contentParts(content: unknown, role: "user" | "assistant"): Json[] {
   if (content === null || content === undefined) return [];
-  const textType = role === "user" ? "input_text" : "output_text";
   const textPart = (text: string): Json =>
-    role === "user" ? { type: textType, text } : { type: textType, text, annotations: [] };
-  if (typeof content === "string") return content.trim() ? [textPart(wellFormed(content))] : [];
+    role === "user"
+      ? { type: "input_text", text: wellFormed(text) }
+      : { type: "output_text", text: wellFormed(text), annotations: [] };
+  if (typeof content === "string") return content.trim() ? [textPart(content)] : [];
   if (!Array.isArray(content))
     throw new CodexRequestError("Message content must be a string or an array of parts.");
-  const texts: Json[] = [];
-  const images: Json[] = [];
+  const parts: Json[] = [];
   for (const part of content) {
     if (!isRecord(part)) throw new CodexRequestError("Content parts must be objects.");
     if (part.type === "text") {
-      if (typeof part.text === "string" && part.text.trim())
-        texts.push(textPart(wellFormed(part.text)));
+      if (typeof part.text === "string" && part.text.trim()) parts.push(textPart(part.text));
     } else if (part.type === "image_url") {
       if (role !== "user") throw new CodexRequestError("Only user messages may contain images.");
       const image = isRecord(part.image_url) ? part.image_url : { url: part.image_url };
@@ -126,7 +75,7 @@ function contentParts(content: unknown, role: "user" | "assistant"): Json[] {
       if (!/^(?:https?:\/\/|data:image\/)/i.test(url)) {
         throw new CodexRequestError("image_url must be an http(s) URL or a base64 data URL.");
       }
-      images.push({
+      parts.push({
         type: "input_image",
         detail:
           typeof image.detail === "string" && IMAGE_DETAILS.includes(image.detail)
@@ -140,7 +89,7 @@ function contentParts(content: unknown, role: "user" | "assistant"): Json[] {
       throw new CodexRequestError(`Unsupported content part type "${str(part.type)}".`);
     }
   }
-  return [...texts, ...images];
+  return parts;
 }
 
 /** Text of a system/developer/tool message; parts other than text are not representable there. */
@@ -242,17 +191,17 @@ function toToolChoice(choice: unknown, tools: Json[]): unknown {
 }
 
 /**
- * The effort ladder of the Codex models omp lists (all of them: low..max). `minimal` is not a rung of
- * theirs and is clamped to the nearest one; `none` switches reasoning off.
+ * The effort ladder of the Codex models (low..max). `minimal` is not a rung of theirs and is sent as `low`;
+ * `none` switches reasoning off.
  */
 const EFFORTS: readonly string[] = ["none", "minimal", "low", "medium", "high", "xhigh", "max"];
 const SUMMARIES: readonly string[] = ["auto", "concise", "detailed"];
 
 /**
- * omp sends `reasoning` only for a request that names an effort (or switches reasoning off), as
  * `{effort, summary}` with the summary defaulting to `auto`: the backend only produces summaries (what the
- * client sees as `reasoning_content`) when asked. `reasoning.summary: null` opts out of them. Without an
- * effort the backend's default applies and no summary is requested.
+ * client sees as `reasoning_content`) when asked. `reasoning.summary: null` opts out of them. Unlike pi, which
+ * sends `effort: "none"` when its user chose no thinking level, a request naming no effort sends nothing:
+ * an API client that is silent has not switched reasoning off.
  */
 function toReasoning(body: Json): Json | undefined {
   const reasoning = isRecord(body.reasoning) ? body.reasoning : {};
@@ -271,9 +220,13 @@ function toReasoning(body: Json): Json | undefined {
 }
 
 /** `response_format` and `verbosity` -> the Responses `text` object. */
-function toText(body: Json): Json | undefined {
-  const text: Json = {};
-  if (["low", "medium", "high"].includes(body.verbosity as string)) text.verbosity = body.verbosity;
+function toText(body: Json): Json {
+  // pi's default verbosity is `low`.
+  const text: Json = {
+    verbosity: ["low", "medium", "high"].includes(body.verbosity as string)
+      ? body.verbosity
+      : "low",
+  };
   const format = body.response_format;
   if (isRecord(format) && format.type === "json_object") {
     text.format = { type: "json_object" };
@@ -291,40 +244,45 @@ function toText(body: Json): Json | undefined {
       strict: spec.strict === true,
     };
   }
-  return Object.keys(text).length > 0 ? text : undefined;
+  return text;
 }
+
+/** The smallest `max_output_tokens` the Responses API takes (pi `MIN_OUTPUT_TOKENS`). */
+const MIN_OUTPUT_TOKENS = 16;
 
 export function toCodexRequest(body: Json): Json {
   if (!Array.isArray(body.messages)) throw new CodexRequestError("messages must be an array.");
 
-  // omp's `systemPrompt` list: the first is the `instructions`, the others developer messages in front of the conversation.
-  const systemPrompts: string[] = [];
   let input: Json[] = [];
-  // omp's user items carry no `type`.
-  const userMessage = (content: Json[]) => {
-    if (content.length > 0) input.push({ role: "user", content });
-  };
+  let lastSystem: string | undefined;
 
-  for (const m of body.messages) {
+  for (const [index, m] of body.messages.entries()) {
     if (!isRecord(m)) throw new CodexRequestError("messages entries must be objects.");
     switch (m.role) {
       case "system":
       case "developer": {
+        // A developer item where it stands, never top-level `instructions`: GPT-6.2 appends those after
+        // the input, which breaks prompt caching (pi #12273).
         const text = plainText(m.content, "System messages");
-        if (text.trim()) systemPrompts.push(text);
+        if (!text.trim()) break;
+        lastSystem = text;
+        input.push({ role: "developer", content: text });
         break;
       }
-      case "user":
-        userMessage(contentParts(m.content, "user"));
+      case "user": {
+        const content = contentParts(m.content, "user");
+        if (content.length > 0) input.push({ role: "user", content });
         break;
+      }
       case "assistant": {
-        // One message item per text part, then the calls: the order of the blocks omp replays.
-        for (const part of contentParts(m.content, "assistant")) {
+        // One message item per text part, then the calls.
+        for (const [n, part] of contentParts(m.content, "assistant").entries()) {
           input.push({
             type: "message",
             role: "assistant",
             content: [part],
             status: "completed",
+            id: n === 0 ? `msg_pi_${index}` : `msg_pi_${index}_${n}`,
           });
         }
         for (const call of Array.isArray(m.tool_calls) ? m.tool_calls : []) {
@@ -337,8 +295,6 @@ export function toCodexRequest(body: Json): Json {
             call_id: sanitizeCallId(str(call.id)),
             name: fn.name,
             arguments: toolArguments(fn.arguments),
-            // Replayed with its status, as codex-rs does: GPT-6.2 drops reasoning after a call without one.
-            status: "completed",
           });
         }
         break;
@@ -356,58 +312,35 @@ export function toCodexRequest(body: Json): Json {
   }
 
   input = repairToolPairs(input);
-  const developerMessages = systemPrompts.slice(1);
-  if (developerMessages.length > 0) {
-    input = [
-      ...developerMessages.map((text) => ({
-        type: "message",
-        role: "developer",
-        content: [{ type: "input_text", text }],
-      })),
-      ...input,
-    ];
-  }
-
   // The backend wants something to answer: a conversation made only of system prompts asks the last one.
-  const finalInstruction = developerMessages.findLast((text) => text.trim()) ?? systemPrompts[0];
   if (!input.some((item) => item.role !== "developer")) {
-    if (finalInstruction === undefined)
+    if (lastSystem === undefined)
       throw new CodexRequestError("messages must contain at least one non-empty message.");
-    input.push({
-      type: "message",
-      role: "user",
-      content: [{ type: "input_text", text: finalInstruction }],
-    });
+    input.push({ role: "user", content: [{ type: "input_text", text: lastSystem }] });
   }
 
-  const model = String(body.model);
   const promptCacheKey = normalizePromptCacheKey(body.prompt_cache_key);
-  // Routing fields (`model`, `stream`) lead, as codex-rs serializes them ahead of `input` since 0.161
-  // (omp `withCodexRoutingFieldsFirst`); `client_metadata` is appended by the adapter.
-  const out: Json = {
-    model,
-    stream: true,
-    input: [
-      baseInstructionsItem(systemPrompts[0] ?? DEFAULT_INSTRUCTIONS, promptCacheKey),
-      ...input,
-    ],
-    ...(promptCacheKey ? { prompt_cache_key: promptCacheKey } : {}),
-    store: false,
-    include: ["reasoning.encrypted_content"],
-  };
   const tools = toTools(body.tools);
-  if (tools) {
-    out.tools = tools;
-    const choice = toToolChoice(body.tool_choice, tools);
-    if (choice !== undefined) out.tool_choice = choice;
-    // omp leaves it to the backend (parallel by default); a client that forbids it is obeyed.
-    if (body.parallel_tool_calls === false) out.parallel_tool_calls = false;
-  }
+  const choice = tools ? toToolChoice(body.tool_choice, tools) : undefined;
+  const maxTokens = body.max_completion_tokens ?? body.max_tokens;
   const reasoning = toReasoning(body);
-  if (reasoning) out.reasoning = reasoning;
-  const text = toText(body);
-  if (text) out.text = text;
-  // `max_tokens`, `temperature`, `top_p`, `stop` and the penalties are not forwarded: the backend answers
-  // each of them with 400 "Unsupported parameter" (omp drops them too), and `service_tier` (fast mode) is not ported.
-  return out;
+  // pi's key order.
+  return {
+    model: String(body.model),
+    store: false,
+    stream: true,
+    input,
+    text: toText(body),
+    include: ["reasoning.encrypted_content"],
+    ...(promptCacheKey ? { prompt_cache_key: promptCacheKey } : {}),
+    tool_choice: choice ?? "auto",
+    parallel_tool_calls: body.parallel_tool_calls !== false,
+    ...(typeof maxTokens === "number" && maxTokens > 0
+      ? { max_output_tokens: Math.max(maxTokens, MIN_OUTPUT_TOKENS) }
+      : {}),
+    ...(tools ? { tools } : {}),
+    ...(reasoning ? { reasoning } : {}),
+  };
+  // `temperature`, `top_p`, `stop`, the penalties and `service_tier` are not forwarded: pi sends `temperature`
+  // and `service_tier` only when its own user sets them, and the Codex backend refuses sampling parameters.
 }

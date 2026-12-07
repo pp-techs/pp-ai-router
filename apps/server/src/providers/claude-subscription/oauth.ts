@@ -1,6 +1,7 @@
-// Adapted from can1357/oh-my-pi (MIT) and lidge-jun/opencodex (MIT): omp registry/oauth/anthropic.ts,
-// rules/auth/anthropic.kdl, registry/engine/{common,oauth-code,refresh}.ts, error/flags.ts (refresh classification);
-// opencodex src/oauth/anthropic.ts (paste-login shape).
+// Login and refresh adapted from earendil-works/pi (MIT): packages/ai/src/auth/oauth/anthropic.ts (copy-code
+// login, JSON token requests, refresh without a scope). The identity bootstrap and the refresh-failure
+// classification, which pi has no counterpart for, are adapted from can1357/oh-my-pi (MIT), and the paste-login
+// shape from lidge-jun/opencodex (MIT).
 import { randomBytes } from "node:crypto";
 import { generatePkce, parseCallbackInput } from "../../oauth/paste.ts";
 import { OAuthRefreshError, type OAuthProvider, type OAuthTokens } from "../../oauth/types.ts";
@@ -17,9 +18,6 @@ import {
   ORG_NAME_KEY,
   ORG_UUID_KEY,
   REDIRECT_URI,
-  REFRESH_SCOPES,
-  REFRESH_URL,
-  REFRESH_USER_AGENT,
   REQUEST_TIMEOUT_MS,
   SCOPES,
   TOKEN_URL,
@@ -89,14 +87,10 @@ export function createClaudeSubscriptionOAuth(deps: OAuthDeps = {}): OAuthProvid
   const doFetch = deps.fetch ?? fetch;
   const now = deps.now ?? Date.now;
 
-  async function postToken(
-    url: string,
-    body: Record<string, string>,
-    extraHeaders: Record<string, string> = {},
-  ): Promise<Record<string, unknown>> {
-    const res = await doFetch(url, {
+  async function postToken(body: Record<string, string>): Promise<Record<string, unknown>> {
+    const res = await doFetch(TOKEN_URL, {
       method: "POST",
-      headers: { "content-type": "application/json", ...extraHeaders },
+      headers: { "content-type": "application/json", accept: "application/json" },
       body: JSON.stringify(body),
       // A redirect may follow a completed POST and a token rotation: it is an unknown outcome, not a refusal.
       redirect: "manual",
@@ -249,7 +243,7 @@ export function createClaudeSubscriptionOAuth(deps: OAuthDeps = {}): OAuthProvid
           flow: "paste" as const,
           authUrl: `${AUTHORIZE_URL}?${params.toString()}`,
           instructions:
-            "Open the link and sign in to Claude. The browser will then land on a page at localhost:54545 that fails to load: that is expected. Copy the full URL from the address bar (or just the code) and paste it here.",
+            "Open the link and sign in to Claude, then copy the code Anthropic shows (code#state) and paste it here.",
           expiresAt: now() + LOGIN_TTL_MS,
         },
         state: { state, verifier: pkce.verifier },
@@ -264,7 +258,7 @@ export function createClaudeSubscriptionOAuth(deps: OAuthDeps = {}): OAuthProvid
       if ((parsed.kind !== "raw" || parsed.state !== undefined) && parsed.state !== session.state) {
         throw new Error("OAuth state mismatch: paste the URL from the sign-in you just started");
       }
-      const payload = await postToken(TOKEN_URL, {
+      const payload = await postToken({
         grant_type: "authorization_code",
         client_id: CLIENT_ID,
         code: parsed.code,
@@ -281,38 +275,17 @@ export function createClaudeSubscriptionOAuth(deps: OAuthDeps = {}): OAuthProvid
       if (!refreshToken) {
         throw new OAuthRefreshError("Anthropic account has no refresh token", true);
       }
-      const exchange = (scope: string | undefined) =>
-        postToken(
-          REFRESH_URL,
-          {
-            grant_type: "refresh_token",
-            client_id: CLIENT_ID,
-            refresh_token: refreshToken,
-            ...(scope === undefined ? {} : { scope }),
-          },
-          // Claude Code renews through axios, whose defaults supply these (omp 19.2.1); the code exchange sends neither.
-          { accept: "application/json, text/plain, */*", "user-agent": REFRESH_USER_AGENT },
-        );
       let payload: Record<string, unknown>;
       try {
-        try {
-          payload = await exchange(REFRESH_SCOPES);
-        } catch (error) {
-          // A grant issued before a requested scope existed is refused whole; omitting `scope` reissues the
-          // scopes it already holds (RFC 6749 §6, as omp does).
-          if (
-            !(
-              error instanceof TokenEndpointError &&
-              error.status === 400 &&
-              error.code === "invalid_scope"
-            )
-          )
-            throw error;
-          payload = await exchange(undefined);
-        }
+        // No `scope`, as pi: the endpoint reissues what the grant already holds (RFC 6749 §6).
+        payload = await postToken({
+          grant_type: "refresh_token",
+          client_id: CLIENT_ID,
+          refresh_token: refreshToken,
+        });
       } catch (error) {
-        // omp's `dead-grant "invalid_grant" except-description="account_on_hold"`: Claude Code ends a login only
-        // when the endpoint refuses the grant itself (RFC 6749: a grant with 400, a client with 401), and a held
+        // omp's `dead-grant "invalid_grant" except-description="account_on_hold"`: a login ends only when the
+        // endpoint refuses the grant itself (RFC 6749: a grant with 400, a client with 401), and a held
         // account can appeal. Every other failure (outage, rate limit, another code, a bare 401) keeps the grant.
         const terminal =
           error instanceof TokenEndpointError &&

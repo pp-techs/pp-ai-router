@@ -56,15 +56,15 @@ pp-ai-router/
 
 ### `providers/`
 
-| Path                                             | Notes                                                                                                                                         |
-| ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `adapter.ts`                                     | `ProviderAdapter` contract and `ADAPTERS` registry                                                                                            |
-| `openai-compat.ts`, `chunks.ts`, `model-list.ts` | Original: generic upstream, OpenAI chunk helpers, model-list parsing                                                                          |
-| `anthropic.ts`, `anthropic/`                     | **From opencodex**, except `json.ts`                                                                                                          |
-| `claude-subscription/`                           | **From oh-my-pi** (primary: Claude Code identity, OAuth, usage, models), opencodex secondary; Messages translation shared with `anthropic.ts` |
-| `antigravity/`                                   | **From opencodex**, except `json.ts`                                                                                                          |
-| `chatgpt-subscription/`                          | **From oh-my-pi** (primary: identity, OAuth, Responses translation, quota, models), opencodex secondary                                       |
-| `kiro/`                                          | **From opencodex** (all files)                                                                                                                |
+| Path                                             | Notes                                                                                                                                                     |
+| ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `adapter.ts`                                     | `ProviderAdapter` contract and `ADAPTERS` registry                                                                                                        |
+| `openai-compat.ts`, `chunks.ts`, `model-list.ts` | Original: generic upstream, OpenAI chunk helpers, model-list parsing                                                                                      |
+| `anthropic.ts`, `anthropic/`                     | **From opencodex**, except `json.ts`                                                                                                                      |
+| `claude-subscription/`                           | **From oh-my-pi** (Claude Code identity, usage, models) and **pi** (login, refresh), opencodex secondary; Messages translation shared with `anthropic.ts` |
+| `antigravity/`                                   | **From opencodex**, except `json.ts`                                                                                                                      |
+| `chatgpt-subscription/`                          | **From pi** (identity, OAuth, request) and **oh-my-pi** (stream, errors, quota, models)                                                                   |
+| `kiro/`                                          | **From opencodex** (all files)                                                                                                                            |
 
 Files adapted from [lidge-jun/opencodex](https://github.com/lidge-jun/opencodex) carry `// Adapted from lidge-jun/opencodex (MIT)` on line 1. Details: [../project-pdr/opencodex-origin.md](../project-pdr/opencodex-origin.md).
 

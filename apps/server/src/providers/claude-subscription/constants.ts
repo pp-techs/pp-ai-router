@@ -1,5 +1,6 @@
 // Adapted from can1357/oh-my-pi (MIT) and lidge-jun/opencodex (MIT): packages/ai (registry/oauth/anthropic,
-// rules/auth/anthropic.kdl, providers/{claude-code-fingerprint,anthropic}, usage/claude-api); opencodex src/oauth/anthropic.ts.
+// rules/auth/anthropic.kdl, providers/{claude-code-fingerprint,anthropic}, usage/claude-api); opencodex
+// src/oauth/anthropic.ts. The sign-in endpoints follow earendil-works/pi (MIT): packages/ai/src/auth/oauth/anthropic.ts.
 
 /**
  * Every protocol constant of the Claude Pro/Max sign-in lives here. The OAuth client id is the public
@@ -7,17 +8,20 @@
  */
 export const CLIENT_ID = "9d1c250a-e61b-44d9-88ed-5944d1962f5e";
 export const AUTHORIZE_URL = "https://claude.ai/oauth/authorize";
-export const TOKEN_URL = "https://api.anthropic.com/v1/oauth/token";
+export const TOKEN_URL = "https://platform.claude.com/v1/oauth/token";
 export const SCOPES =
   "org:create_api_key user:profile user:inference user:sessions:claude_code user:mcp_servers user:file_upload";
 
-/** Registered redirect of the Claude Code client. Nothing listens here on the router: the admin pastes the dead URL back. */
-export const REDIRECT_URI = "http://localhost:54545/callback";
+/**
+ * pi's headless "copy code" login: Anthropic's own page shows `code#state` for the admin to paste, so
+ * nothing has to listen on a loopback port of the router.
+ */
+export const REDIRECT_URI = "https://platform.claude.com/oauth/code/callback";
 
 export const REQUEST_TIMEOUT_MS = 30_000;
 export const LOGIN_TTL_MS = 10 * 60_000;
 
-/** A token is treated as expired this long before the upstream says (omp's `skew-ms=300000`). */
+/** A token is treated as expired this long before the upstream says (pi and omp: 5 minutes). */
 export const EXPIRY_SKEW_MS = 300_000;
 
 /** Keys of the provider-side identity inside `OAuthTokens.extra`. */
@@ -119,16 +123,3 @@ export const CLAUDE_CODE_HEADERS: Readonly<Record<string, string>> = {
   "X-Stainless-Package-Version": SDK_VERSION,
   "X-Stainless-Runtime-Version": NODE_RUNTIME_VERSION,
 };
-
-/**
- * Claude Code renews every login at its one `TOKEN_URL` (omp's refresh rule, 19.2.1): on `platform.claude.com`,
- * through axios, whose defaults supply the `Accept` and `User-Agent` headers (the login's code exchange stays on
- * `api.anthropic.com` and sends neither).
- */
-export const REFRESH_URL = "https://platform.claude.com/v1/oauth/token";
-/** `axios` version bundled by Claude Code 2.1.336 (omp `claudeCodeAxiosVersion`). */
-export const AXIOS_VERSION = "1.15.2";
-export const REFRESH_USER_AGENT = `axios/${AXIOS_VERSION}`;
-/** Claude Code's refresh scope set; `org:create_api_key` is login-only. */
-export const REFRESH_SCOPES =
-  "user:profile user:inference user:sessions:claude_code user:mcp_servers user:file_upload user:plugins";
