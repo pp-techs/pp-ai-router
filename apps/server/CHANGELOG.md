@@ -1,5 +1,15 @@
 # server
 
+## 0.34.0
+
+### Minor Changes
+
+- a9ef803: Subscription sign-in now follows the original pi agent (earendil-works/pi). Claude: sign-in shows a `code#state` to paste (no more dead `localhost` page), and the token endpoint is `platform.claude.com` with no scope on refresh; request shape is unchanged. ChatGPT: sign-in, headers and request body are pi's (`originator: pi`, zstd body, system prompts as developer items, `verbosity` defaults to `low`). Region-pinned ChatGPT workspaces must set `x-openai-internal-codex-residency` as a custom header.
+
+### Patch Changes
+
+- ccad553: Claude subscription quota is no longer wasted on uncached input. Clients that set no `cache_control` (OpenAI-style) now get cache breakpoints on the system prompt and the newest messages, and a Claude Code client's own billing and identity blocks are replaced instead of being sent a second time inside the cached prompt.
+
 ## 0.33.0
 
 ### Minor Changes

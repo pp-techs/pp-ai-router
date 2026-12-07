@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 <!-- `bun run version-packages` adds each release's section from its changesets; edit it in the Version Packages PR. -->
 
+## [0.34.0] — 2026-12-07
+
+Claude subscription quota is no longer wasted on uncached input. Clients that set no `cache_control` (OpenAI-style) now get cache breakpoints on the system prompt and the newest messages, and a Claude Code client's own billing and identity blocks are replaced instead of being sent a second time inside the cached prompt.
+
+Subscription sign-in now follows the original pi agent (earendil-works/pi). Claude: sign-in shows a `code#state` to paste (no more dead `localhost` page), and the token endpoint is `platform.claude.com` with no scope on refresh; request shape is unchanged. ChatGPT: sign-in, headers and request body are pi's (`originator: pi`, zstd body, system prompts as developer items, `verbosity` defaults to `low`). Region-pinned ChatGPT workspaces must set `x-openai-internal-codex-residency` as a custom header.
+
 ## [0.33.0] — 2026-12-06
 
 Smarter key groups. Add or remove many keys at once (Manage keys, or pick keys while creating a group; `PUT /admin/key-groups/:id/members`), and move a key to a group from its row menu. Limits can be edited in place (`PATCH /admin/limits/:id`). A group can restrict allowed models for all its keys on top of each key's own list. The keys table now shows what a key inherits: the group name, the group's allowed models, and the group's limits (an "each key" limit shows that key's own usage), and a key counts as limit-reached when a group limit is spent.
