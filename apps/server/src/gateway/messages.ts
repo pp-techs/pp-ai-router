@@ -212,6 +212,12 @@ function toChatRequest(a: MessagesRequest): ChatBody {
   return out;
 }
 
+/** `reasoning_content`, or `reasoning` as OpenRouter, Groq and Cerebras spell it. */
+function reasoningText(message: Json): string {
+  const text = message.reasoning_content ?? message.reasoning;
+  return typeof text === "string" ? text : "";
+}
+
 // --- Canonical OpenAI response -> Anthropic response -------------------------------------------
 
 const STOP_REASONS: Record<string, string> = {
@@ -261,8 +267,8 @@ function toMessage(raw: unknown, model: string): Json {
     ? message.thinking_blocks.filter(isRecord)
     : [];
   if (signed.length > 0) content.push(...signed);
-  else if (typeof message.reasoning_content === "string" && message.reasoning_content) {
-    content.push({ type: "thinking", thinking: message.reasoning_content, signature: "" });
+  else if (reasoningText(message)) {
+    content.push({ type: "thinking", thinking: reasoningText(message), signature: "" });
   }
   if (typeof message.content === "string" && message.content) {
     content.push({ type: "text", text: message.content });
@@ -383,12 +389,13 @@ async function* anthropicEvents(
     if (!choice) continue;
     const d = isRecord(choice.delta) ? choice.delta : {};
 
-    if (typeof d.reasoning_content === "string" && d.reasoning_content) {
+    const reasoning = reasoningText(d);
+    if (reasoning) {
       const open =
         state.open?.kind === "thinking"
           ? state.open
           : start("thinking", { type: "thinking", thinking: "", signature: "" });
-      delta(open, { type: "thinking_delta", thinking: d.reasoning_content });
+      delta(open, { type: "thinking_delta", thinking: reasoning });
     }
     for (const block of Array.isArray(d.thinking_blocks) ? d.thinking_blocks : []) {
       if (!isRecord(block)) continue;

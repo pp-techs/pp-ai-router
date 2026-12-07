@@ -5,7 +5,7 @@ pp-ai-router is a self-hosted LLM/AI router: one OpenAI- and Anthropic-compatibl
 ## Goals
 
 - One stable client endpoint (`/v1/chat/completions`, `/v1/messages`, `/v1/models`) regardless of upstream.
-- Upstream types: OpenAI-compatible APIs, Anthropic, and subscription/OAuth accounts (Kiro, Google Antigravity). The OAuth adapters are adapted from opencodex: see [opencodex-origin.md](opencodex-origin.md).
+- Upstream types: OpenAI-compatible APIs, Anthropic, API-key vendors with their own request rules, and subscription/OAuth accounts (Kiro, Google Antigravity). The OAuth adapters are adapted from opencodex: see [opencodex-origin.md](opencodex-origin.md).
 - Spread load over many credentials per provider and survive upstream failures (cooldown, retry on another credential, alias fallback targets).
 - Hand out virtual keys with usage limits and measure cost per request.
 - Operate it from an admin UI/API; run as a single Docker container with one SQLite file.

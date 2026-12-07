@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import {
   Select,
   SelectContent,
@@ -10,6 +11,8 @@ import {
 export interface Option {
   value: string;
   label: string;
+  /** Shown before the label, in the list and on the closed control. */
+  icon?: ReactNode;
 }
 
 /** Single-choice dropdown over a flat option list: the shadcn Select, wired the way the native `<select>` was used. */
@@ -38,12 +41,14 @@ export function OptionSelect({
       onValueChange={(next) => next !== null && onValueChange(next)}
     >
       <SelectTrigger className={className ?? "w-full"} aria-label={ariaLabel}>
+        {options.find((option) => option.value === value)?.icon}
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
       <SelectContent>
         <SelectGroup>
           {options.map((option) => (
             <SelectItem key={option.value} value={option.value}>
+              {option.icon}
               {option.label}
             </SelectItem>
           ))}

@@ -13,6 +13,30 @@
 | `chatgpt-subscription` | `providers/chatgpt-subscription/` | ChatGPT OAuth (paste flow)        | static list                     | pi and oh-my-pi        |
 | `kiro`                 | `providers/kiro/`                 | AWS SSO OIDC (device flow)        | static list                     | adapted from opencodex |
 
+## Vendor types
+
+`providers/presets/` adds one type per API-key vendor, each with a default base URL and a fetched model list. The base URLs and many request rules are adapted from [earendil-works/pi](https://github.com/earendil-works/pi) (`packages/ai`), but this is not a port: pi reaches OpenAI and xAI through the Responses API, Google and Mistral through their native APIs and most Fireworks models through Anthropic Messages, and its per-model catalog is replaced here by model-name patterns. `openai-compat` stays a near pass-through.
+
+`createChatAdapter(vendor)` (`presets/chat.ts`) rewrites the canonical request for a chat-completions vendor: the output-cap field name, `developer` -> `system`, removal of fields the vendor does not take (`store`, `prompt_cache_key`, `top_k`, Anthropic `cache_control` and `thinking_blocks`), earlier reasoning kept, dropped or required, and the client's `reasoning_effort` / `thinking` in the vendor's own fields. A request that asks nothing about reasoning leaves the vendor's default.
+
+| `type`                                             | Beyond the common rewrite                                                                              |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `openai`                                           | sampling parameters dropped where reasoning models refuse them; `prompt_cache_key` from the session    |
+| `openrouter`                                       | `reasoning` object; `x-session-id`; cache breakpoints for `anthropic/*` when the client set none       |
+| `google`                                           | OpenAI-compatible endpoint; placeholder thought signature on replayed Gemini 3 tool calls              |
+| `mistral`                                          | nine-character tool-call ids; reasoning chunks in answers split into `content` and `reasoning_content` |
+| `deepseek`, `xiaomi`                               | `thinking.type`; `reasoning_content` required on replayed turns                                        |
+| `zai`                                              | `thinking` with `clear_thinking: false`; `tool_stream`. Default URL is the GLM Coding Plan endpoint    |
+| `moonshotai`                                       | `thinking.type`, or `reasoning_effort` on Kimi K3                                                      |
+| `together`, `baseten`                              | on/off switch (`reasoning.enabled`, `chat_template_args.enable_thinking`)                              |
+| `fireworks`, `baseten`                             | session-affinity headers                                                                               |
+| `xai`, `groq`, `cerebras`, `huggingface`, `nvidia` | `reasoning_effort` only where the model takes it                                                       |
+| `minimax`, `vercel-ai-gateway`                     | Anthropic Messages translation (`createAnthropicAdapter`) with `x-api-key`                             |
+
+The session is the client's `x-session-id`, else `prompt_cache_key` (`UpstreamCall.sessionId`). Custom provider and credential headers still win over the vendor's.
+
+The admin UI shows a logo per type from `apps/web/src/assets/providers/<type>.svg`.
+
 The adapted adapters keep opencodex's wire knowledge but target this repo's chat-completions interface; see [../project-pdr/opencodex-origin.md](../project-pdr/opencodex-origin.md) for what was ported and what was not.
 
 Optional adapter members: `oauth` (enables login + refresh), `staticModels` (wins over `listModels`), `quota` (account allowance: Kiro, Antigravity, Claude Subscription and ChatGPT Subscription), `defaultBaseUrl` (null = `base_url` mandatory).
