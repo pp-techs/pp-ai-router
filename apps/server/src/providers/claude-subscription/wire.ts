@@ -99,6 +99,73 @@ function cacheBreakpoints(payload: Record<string, unknown>, ttl?: string): numbe
 const isThinking = (config: unknown) =>
   isRecord(config) && (config.type === "enabled" || config.type === "adaptive");
 
+/** The attribution line a Claude Code client puts at the start of its system prompt. */
+const CLIENT_BILLING_LINE = /^x-anthropic-billing-header:[^\n]*\n*/;
+
+/**
+ * The client's system blocks without the attribution block and identity of its own, which a Claude Code
+ * client sends and the router replaces with its own. Left in, the client's attribution would no longer be
+ * the first block, so Anthropic would not strip it and it would become part of the prompt-cache key. A
+ * `system` the translation joined into one string loses the same two leading parts.
+ */
+function withoutClientIdentity(blocks: unknown[]): unknown[] {
+  return blocks.flatMap((block) => {
+    if (!isRecord(block) || typeof block.text !== "string") return [block];
+    let text = block.text.replace(CLIENT_BILLING_LINE, "");
+    if (text === SYSTEM_INSTRUCTION) text = "";
+    else if (text.startsWith(`${SYSTEM_INSTRUCTION}\n\n`))
+      text = text.slice(SYSTEM_INSTRUCTION.length + 2);
+    if (text === block.text) return [block];
+    return text ? [{ ...block, text }] : [];
+  });
+}
+
+/** Content blocks a breakpoint may not sit on. */
+const UNCACHEABLE: Readonly<Record<string, true>> = { thinking: true, redacted_thinking: true };
+
+/** `message` with a breakpoint on its last cacheable block; unchanged when it has none. */
+function withBreakpoint(message: unknown, cacheControl: unknown): unknown {
+  if (!isRecord(message)) return message;
+  const content =
+    typeof message.content === "string"
+      ? [{ type: "text", text: message.content }]
+      : message.content;
+  if (!Array.isArray(content)) return message;
+  const at = content.findLastIndex((b) => isRecord(b) && !UNCACHEABLE[String(b.type)]);
+  if (at === -1) return message;
+  return {
+    ...message,
+    content: content.map((b, i) => (i === at ? { ...b, cache_control: cacheControl } : b)),
+  };
+}
+
+/**
+ * Breakpoints for a client that set none (an OpenAI-style client cannot), as oh-my-pi places them: the end
+ * of the system prompt and the two newest messages, which with the identity block's make the four allowed.
+ * Without them everything after the identity is billed as new input on every turn. The messages of a
+ * one-off request (no history, tools or thinking) are left alone: nothing would read that cache back, and a
+ * 1-hour write costs more than plain input.
+ */
+function addBreakpoints(
+  system: unknown[],
+  messages: unknown,
+  agent: boolean,
+): { system: unknown[]; messages: unknown } {
+  const cacheControl = { type: "ephemeral", ttl: "1h" };
+  const marked = system.map((block, i) =>
+    i === system.length - 1 && isRecord(block) ? { ...block, cache_control: cacheControl } : block,
+  );
+  if (!Array.isArray(messages)) return { system: marked, messages };
+  const continues = agent || messages.some((m) => isRecord(m) && m.role === "assistant");
+  if (!continues) return { system: marked, messages };
+  return {
+    system: marked,
+    messages: messages.map((message, i) =>
+      i >= messages.length - 2 ? withBreakpoint(message, cacheControl) : message,
+    ),
+  };
+}
+
 /** True for api.anthropic.com (an unset base URL is the default, which is official). */
 function isOfficialApi(baseUrl: string | undefined): boolean {
   if (baseUrl === undefined) return true;
@@ -113,7 +180,8 @@ function isOfficialApi(baseUrl: string | undefined): boolean {
  * A subscription request is a Claude Code request: a billing block (CLI version, fingerprint, signed
  * `cch`) and the Claude Code identity as the first two system blocks, wire-safe tool names everywhere
  * a tool is named (definitions, `tool_choice` and the tool calls of the history), the session and device
- * in `metadata.user_id`, and the betas and per-request attribution of the CLI.
+ * in `metadata.user_id`, and the betas and per-request attribution of the CLI. A client's own attribution
+ * and identity blocks are replaced, and a client that set no cache breakpoint gets them.
  */
 export function prepareSubscriptionRequest(
   payload: Record<string, unknown>,
@@ -124,10 +192,10 @@ export function prepareSubscriptionRequest(
   }: { token: string; meta: Readonly<Record<string, string>>; baseUrl?: string },
 ): PreparedRequest {
   const { system, tools, tool_choice: toolChoice, messages } = payload;
-  const userSystem = [
+  const userSystem = withoutClientIdentity([
     ...(typeof system === "string" ? [{ type: "text", text: system }] : []),
     ...(Array.isArray(system) ? system : []),
-  ];
+  ]);
   const text = firstUserText(messages);
   const accountUuid = meta[ACCOUNT_UUID_KEY];
   const session = sessionId(accountUuid ?? token, text);
@@ -156,6 +224,11 @@ export function prepareSubscriptionRequest(
     : messages;
   const turn = resolveTurn(history, agent, session);
 
+  const cached =
+    cacheBreakpoints({ ...payload, system: userSystem }) === 0
+      ? addBreakpoints(userSystem, history, agent)
+      : { system: userSystem, messages: history };
+
   // `stream` stays the last key, after `diagnostics`, as Claude Code orders the body.
   const { stream, ...rest } = payload;
   const out: Record<string, unknown> = {
@@ -163,14 +236,14 @@ export function prepareSubscriptionRequest(
     system: [
       { type: "text", text: billingHeader(text, turnBillingFields(turn)) },
       identity,
-      ...userSystem,
+      ...cached.system,
     ],
     metadata: { user_id: metadataUserId(accountUuid ?? token, session, accountUuid) },
   };
   // An OAuth request always names its tools, even when there are none.
   out.tools = Array.isArray(tools) ? tools.map(renamed) : [];
   if (toolChoice !== undefined) out.tool_choice = renamed(toolChoice);
-  if (history !== undefined) out.messages = history;
+  if (cached.messages !== undefined) out.messages = cached.messages;
   // The router does not know the id of the response this request follows. Only the first-party API
   // accepts `diagnostics`; a strict gateway rejects unknown body fields (oh-my-pi 19.4.4, #21756).
   if (agent && isOfficialApi(baseUrl)) out.diagnostics = { previous_message_id: null };
