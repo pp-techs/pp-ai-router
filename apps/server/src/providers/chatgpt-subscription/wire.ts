@@ -1,5 +1,6 @@
 // Adapted from earendil-works/pi (MIT): packages/ai/src/api/openai-codex-responses.ts (buildBaseCodexHeaders,
 // buildSSEHeaders, compressRequestBodyZstd).
+import { createHash } from "node:crypto";
 import { constants, zstdCompressSync } from "node:zlib";
 import { ACCOUNT_ID_KEY, ORIGINATOR, USER_AGENT } from "./constants.ts";
 import { readIdentity } from "./jwt.ts";
@@ -7,6 +8,10 @@ import { readIdentity } from "./jwt.ts";
 /** The workspace the token draws limits from, as the quota probe knows it: the stored one, else the token's claim. */
 export const accountIdOf = (token: string, meta: Readonly<Record<string, string>>) =>
   meta[ACCOUNT_ID_KEY] || readIdentity(token).accountId;
+
+/** A header carries only ASCII: any other session id is sent as its digest, which keeps one per session. */
+const headerSafe = (value: string) =>
+  /^[\x20-\x7e]*$/.test(value) ? value : createHash("sha256").update(value).digest("hex");
 
 /**
  * Headers of a Codex `/responses` request over SSE. As in pi, a custom header may override the identity
@@ -30,8 +35,8 @@ export function requestHeaders(
   headers.set("content-type", "application/json");
   headers.set("content-encoding", "zstd");
   if (sessionId) {
-    headers.set("session-id", sessionId);
-    headers.set("x-client-request-id", sessionId);
+    headers.set("session-id", headerSafe(sessionId));
+    headers.set("x-client-request-id", headerSafe(sessionId));
   }
   return headers;
 }

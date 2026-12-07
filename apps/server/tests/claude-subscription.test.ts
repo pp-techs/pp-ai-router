@@ -489,6 +489,20 @@ describe("requests", () => {
     expect(sent.system.at(-1)).toEqual({ type: "text", text: "BIG" });
   });
 
+  it("counts a breakpoint on the identity block it removes as the client's own", () => {
+    const messages = [
+      { role: "user", content: [{ type: "text", text: "q1" }] },
+      { role: "assistant", content: [{ type: "text", text: "a1" }] },
+    ];
+    const identity = {
+      type: "text",
+      text: "You are Claude Code, Anthropic's official CLI for Claude.",
+      cache_control: { type: "ephemeral" },
+    };
+    const sent = sentBody({ model: "claude-sonnet-4-5", system: [identity], messages });
+    expect(sent.messages).toEqual(messages);
+  });
+
   it("replaces a Claude Code client's own attribution and identity, as blocks or joined", () => {
     const billing = "x-anthropic-billing-header: cc_version=9.9.9.abc; cch=11111;";
     const identity = "You are Claude Code, Anthropic's official CLI for Claude.";
