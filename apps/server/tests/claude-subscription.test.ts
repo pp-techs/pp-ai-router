@@ -249,6 +249,14 @@ describe("sign-in", () => {
   });
 });
 
+/** The Messages body a payload is sent as. */
+const sentBody = (payload: Record<string, unknown>) =>
+  JSON.parse(
+    new TextDecoder().decode(
+      prepareSubscriptionRequest(payload, { token: "at", meta: {} }).body as Uint8Array,
+    ),
+  );
+
 describe("requests", () => {
   it("presents a Claude Code request: billing block, identity, betas, metadata and session", async () => {
     const s = await setup();
@@ -291,7 +299,12 @@ describe("requests", () => {
       text: SYSTEM_INSTRUCTION,
       cache_control: { type: "ephemeral", ttl: "1h" },
     });
-    expect(brief).toEqual({ type: "text", text: "Be brief." });
+    // This client set no breakpoint of its own, so the end of its system prompt gets one.
+    expect(brief).toEqual({
+      type: "text",
+      text: "Be brief.",
+      cache_control: { type: "ephemeral", ttl: "1h" },
+    });
 
     // The client's own `user` is not a Claude Code user id: the account, device and session are.
     const session = sent!.headers.get("x-claude-code-session-id")!;
@@ -423,6 +436,76 @@ describe("requests", () => {
     await s.login();
     await chat(s, {});
     expect(s.claude.messages()[0]!.body.tools).toEqual([]);
+  });
+
+  it("adds cache breakpoints for a client that set none: system end and the two newest messages", () => {
+    const payload = {
+      model: "claude-sonnet-4-5",
+      system: "BIG",
+      messages: [
+        { role: "user", content: [{ type: "text", text: "q1" }] },
+        {
+          role: "assistant",
+          content: [
+            { type: "text", text: "a1" },
+            { type: "thinking", thinking: "t", signature: "s" },
+          ],
+        },
+        { role: "user", content: "q2" },
+      ],
+    };
+    const before = structuredClone(payload);
+    const sent = sentBody(payload);
+    const hour = { type: "ephemeral", ttl: "1h" };
+    expect(sent.system.at(-1)).toEqual({ type: "text", text: "BIG", cache_control: hour });
+    expect(sent.messages[0].content[0]).not.toHaveProperty("cache_control");
+    // The breakpoint skips the thinking block, which may not carry one.
+    expect(sent.messages[1].content[0].cache_control).toEqual(hour);
+    expect(sent.messages[1].content[1]).not.toHaveProperty("cache_control");
+    expect(sent.messages[2].content).toEqual([{ type: "text", text: "q2", cache_control: hour }]);
+    // A resend prepares the same payload again.
+    expect(payload).toEqual(before);
+
+    const once = sentBody({
+      model: "claude-sonnet-4-5",
+      system: "BIG",
+      messages: [{ role: "user", content: "q" }],
+    });
+    expect(once.system.at(-1).cache_control).toEqual(hour);
+    expect(once.messages).toEqual([{ role: "user", content: "q" }]);
+  });
+
+  it("leaves the caching of a client that set its own breakpoints alone", () => {
+    const messages = [
+      { role: "user", content: [{ type: "text", text: "q1" }] },
+      { role: "assistant", content: [{ type: "text", text: "a1" }] },
+      {
+        role: "user",
+        content: [{ type: "text", text: "q2", cache_control: { type: "ephemeral" } }],
+      },
+    ];
+    const sent = sentBody({ model: "claude-sonnet-4-5", system: "BIG", messages });
+    expect(sent.messages).toEqual(messages);
+    expect(sent.system.at(-1)).toEqual({ type: "text", text: "BIG" });
+  });
+
+  it("replaces a Claude Code client's own attribution and identity, as blocks or joined", () => {
+    const billing = "x-anthropic-billing-header: cc_version=9.9.9.abc; cch=11111;";
+    const identity = "You are Claude Code, Anthropic's official CLI for Claude.";
+    const messages = [{ role: "user", content: "q" }];
+    const texts = (system: unknown) =>
+      sentBody({ model: "claude-sonnet-4-5", system, messages }).system.map(
+        (b: { text: string }) => b.text,
+      );
+    for (const system of [
+      [billing, identity, "BIG"].map((text) => ({ type: "text", text })),
+      [billing, identity, "BIG"].join("\n\n"),
+    ]) {
+      const sent = texts(system);
+      expect(sent).toHaveLength(3);
+      expect(sent[0]).not.toContain("9.9.9");
+      expect(sent.slice(1)).toEqual([identity, "BIG"]);
+    }
   });
 
   it("leaves out its own cache breakpoint when the client already uses all four", async () => {
