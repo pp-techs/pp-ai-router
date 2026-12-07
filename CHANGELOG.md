@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 <!-- `bun run version-packages` adds each release's section from its changesets; edit it in the Version Packages PR. -->
 
+## [0.35.0] — 2026-12-07
+
+Bump lucide-react, recharts, shadcn, @tanstack/router-plugin, @vitejs/plugin-react, @changesets/cli and vite-plus (1.9.0, with vite-plus-core 8.4.0).
+
+Add 18 vendor provider types (OpenAI, OpenRouter, Google Gemini, xAI, Groq, Cerebras, DeepSeek, Mistral, Together AI, Fireworks AI, Z.AI, Moonshot AI, MiniMax, Hugging Face, NVIDIA NIM, Vercel AI Gateway, Baseten, Xiaomi MiMo) with requests adjusted to each vendor (partly adapted from earendil-works/pi), and show provider logos in the admin UI. Messages clients now also receive reasoning that an upstream reports as `reasoning`, and Moonshot's cached tokens are counted. `openai-compat` providers send requests as before.
+
 ## [0.34.0] — 2026-12-07
 
 Claude subscription quota is no longer wasted on uncached input. Clients that set no `cache_control` (OpenAI-style) now get cache breakpoints on the system prompt and the newest messages, and a Claude Code client's own billing and identity blocks are replaced instead of being sent a second time inside the cached prompt.
