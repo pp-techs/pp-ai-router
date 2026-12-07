@@ -110,6 +110,14 @@ Subscription accounts have an allowance the upstream reports per account. `GET /
 
 **Inbound**: `POST /v1/messages` (JSON or SSE) accepts Anthropic requests (`x-api-key` or `Authorization: Bearer` with a virtual key), so Claude Code and the Anthropic SDKs work against the router: `ANTHROPIC_BASE_URL=http://router:8080 ANTHROPIC_API_KEY=sk-pp-…`. It runs the same pipeline as chat completions (limits, aliases/routing, credential pool, accounting) against **any** provider type, and answers in Anthropic's format with `{type:"error",error:{type,message}}` errors. `top_k` and `thinking` are forwarded to the upstream as extra fields (an OpenAI-compat upstream that rejects unknown fields will 400); the Anthropic-only `thinking` types `adaptive` and `between_tools` (Claude Code sends `adaptive`) are dropped for OpenAI-compat upstreams, which still get the effort as `reasoning_effort`. Server tools (`web_search_*`, ...) and `count_tokens` are not supported.
 
+## Vendor providers
+
+Besides `openai-compat` and `anthropic`, there is a provider type per API-key vendor with its base URL built in and requests adjusted to what it accepts: `openai`, `openrouter`, `google`, `xai`, `groq`, `cerebras`, `deepseek`, `mistral`, `together`, `fireworks`, `zai`, `moonshotai`, `minimax`, `huggingface`, `nvidia`, `vercel-ai-gateway`, `baseten`, `xiaomi`. Details in [provider-adapters.md](../../docs/architecture/provider-adapters.md#vendor-types).
+
+```bash
+curl -H "$A" -H "$J" localhost:8080/admin/providers -d '{"id":"deepseek","type":"deepseek"}'
+```
+
 ## Claude Subscription
 
 Provider type `claude-subscription` ("Claude (Pro/Max)"): Claude models billed to a signed-in **Claude Pro/Max** account instead of an API key. **[can1357/oh-my-pi](https://github.com/can1357/oh-my-pi) (`packages/ai`, `packages/catalog`) is the primary reference** for the request identity, headers and betas, usage parsing and model discovery, while sign-in and refresh follow [earendil-works/pi](https://github.com/earendil-works/pi) (MIT); [lidge-jun/opencodex](https://github.com/lidge-jun/opencodex) (MIT) is only the secondary one, for what oh-my-pi does not have (see the list at the end). Where the two differ the provider follows oh-my-pi. It is not an official API for third-party use: the OAuth client and request shape mimic the Claude Code CLI, and Anthropic can change or block that at any time (check the subscription terms before using it for anything but your own work).

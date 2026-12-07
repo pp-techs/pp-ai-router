@@ -8,6 +8,7 @@ import type { Provider } from "@/api/types";
 import { ConfirmModal } from "@/components/confirm-modal";
 import { PageHeader, Panel } from "@/components/page";
 import { EmptyState, QueryBoundary } from "@/components/query-state";
+import { ProviderLogo } from "@/components/provider-logo";
 import { StatusBadge } from "@/components/status-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -72,7 +73,12 @@ function ProviderView({ provider, providers }: { provider: Provider; providers: 
   return (
     <>
       <PageHeader
-        title={<span className="font-mono">{provider.id}</span>}
+        title={
+          <span className="flex items-center gap-3 font-mono">
+            <ProviderLogo type={provider.type} />
+            {provider.id}
+          </span>
+        }
         description={type?.label ?? provider.type}
         actions={
           <>

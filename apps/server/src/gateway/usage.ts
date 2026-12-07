@@ -4,7 +4,8 @@ const num = (v: unknown): number => (typeof v === "number" && Number.isFinite(v)
 
 /**
  * Reads an OpenAI-style `usage` object. Cache/reasoning counts come from `*_tokens_details`;
- * `prompt_cache_hit_tokens` (DeepSeek) is accepted as a cached-token fallback.
+ * `prompt_cache_hit_tokens` (DeepSeek) and a top-level
+ * `cached_tokens` (Moonshot) are accepted as cached-token fallbacks.
  */
 export function parseOpenAiUsage(raw: unknown): Usage | null {
   if (typeof raw !== "object" || raw === null) return null;
@@ -15,9 +16,10 @@ export function parseOpenAiUsage(raw: unknown): Usage | null {
   return {
     promptTokens: num(u.prompt_tokens),
     completionTokens: num(u.completion_tokens),
-    cachedTokens: num(prompt.cached_tokens) || num(u.prompt_cache_hit_tokens),
+    cachedTokens:
+      num(prompt.cached_tokens) || num(u.prompt_cache_hit_tokens) || num(u.cached_tokens),
     cacheWriteTokens: num(prompt.cache_write_tokens),
-    reasoningTokens: num(completion.reasoning_tokens),
+    reasoningTokens: num(completion.reasoning_tokens) || num(u.reasoning_tokens),
   };
 }
 

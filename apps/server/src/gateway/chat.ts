@@ -164,7 +164,8 @@ export function createPipeline(deps: GatewayDeps): Pipeline {
       );
     }
 
-    const stickyKey = c.req.header("x-session-id") ?? body.prompt_cache_key ?? body.user;
+    const sessionId = c.req.header("x-session-id") ?? body.prompt_cache_key;
+    const stickyKey = sessionId ?? body.user;
     // One client-facing request keeps a single upstream deadline across every target/credential
     // retry, so N retries cannot stack N full timeout windows onto the one connection Cloudflare
     // is holding open.
@@ -219,6 +220,7 @@ export function createPipeline(deps: GatewayDeps): Pipeline {
               headers: mergeHeaders(provider.headers, lease.credential.headers),
               body: upstreamBody,
               stream,
+              sessionId,
               signal: AbortSignal.any([timeout.signal, c.req.raw.signal]),
               observe: (allowance) => deps.quota.observe(credentialId, allowance),
             });

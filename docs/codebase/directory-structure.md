@@ -60,6 +60,7 @@ pp-ai-router/
 | ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `adapter.ts`                                     | `ProviderAdapter` contract and `ADAPTERS` registry                                                                                                        |
 | `openai-compat.ts`, `chunks.ts`, `model-list.ts` | Original: generic upstream, OpenAI chunk helpers, model-list parsing                                                                                      |
+| `presets/`                                       | One type per API-key vendor: request rewrite (`chat.ts`, `compat.ts`, `mistral.ts`) and the vendor table (`index.ts`); rules partly adapted from pi       |
 | `anthropic.ts`, `anthropic/`                     | **From opencodex**, except `json.ts`                                                                                                                      |
 | `claude-subscription/`                           | **From oh-my-pi** (Claude Code identity, usage, models) and **pi** (login, refresh), opencodex secondary; Messages translation shared with `anthropic.ts` |
 | `antigravity/`                                   | **From opencodex**, except `json.ts`                                                                                                                      |

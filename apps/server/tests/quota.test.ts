@@ -801,14 +801,12 @@ describe("quota admin API", () => {
       type: string;
       quota: boolean;
     }[];
-    expect(Object.fromEntries(types.map((t) => [t.type, t.quota]))).toEqual({
-      "openai-compat": false,
-      anthropic: false,
-      "claude-subscription": true,
-      antigravity: true,
-      "chatgpt-subscription": true,
-      kiro: true,
-    });
+    expect(types.filter((t) => t.quota).map((t) => t.type)).toEqual([
+      "antigravity",
+      "claude-subscription",
+      "chatgpt-subscription",
+      "kiro",
+    ]);
   });
 });
 

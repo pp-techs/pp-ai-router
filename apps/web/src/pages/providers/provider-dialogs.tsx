@@ -9,6 +9,7 @@ import { FormError } from "@/components/form-error";
 import { FormField } from "@/components/form-field";
 import { ModalDialog } from "@/components/modal-dialog";
 import { OptionSelect } from "@/components/option-select";
+import { ProviderLogo } from "@/components/provider-logo";
 import { LoadingState } from "@/components/query-state";
 import { Button } from "@/components/ui/button";
 import { DialogFooter } from "@/components/ui/dialog";
@@ -95,7 +96,11 @@ function CreateProviderForm({ onDone, onCancel }: { onDone: () => void; onCancel
             setTypeChoice(value);
             setBaseUrlEdit(null);
           }}
-          options={types.data.map((t) => ({ value: t.type, label: t.label }))}
+          options={types.data.map((t) => ({
+            value: t.type,
+            label: t.label,
+            icon: <ProviderLogo type={t.type} className="size-5" />,
+          }))}
         />
       </FormField>
       <FormField

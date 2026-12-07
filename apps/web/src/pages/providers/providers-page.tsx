@@ -14,6 +14,7 @@ import { qk, useAction } from "@/api/queries";
 import type { Provider } from "@/api/types";
 import { ConfirmModal } from "@/components/confirm-modal";
 import { PageHeader, Panel } from "@/components/page";
+import { ProviderLogo } from "@/components/provider-logo";
 import { RowActions } from "@/components/row-actions";
 import { EmptyState, QueryBoundary } from "@/components/query-state";
 import { StatusBadge } from "@/components/status-badge";
@@ -114,14 +115,19 @@ export function ProvidersPage() {
                     {list.map((p) => (
                       <TableRow key={p.id}>
                         <TableCell>
-                          <Link
-                            to="/providers/$id"
-                            params={{ id: p.id }}
-                            className="font-medium text-primary hover:underline"
-                          >
-                            {p.id}
-                          </Link>
-                          <p className="text-xs text-muted-foreground">{typeLabel(p.type)}</p>
+                          <div className="flex items-center gap-3">
+                            <ProviderLogo type={p.type} />
+                            <div>
+                              <Link
+                                to="/providers/$id"
+                                params={{ id: p.id }}
+                                className="font-medium text-primary hover:underline"
+                              >
+                                {p.id}
+                              </Link>
+                              <p className="text-xs text-muted-foreground">{typeLabel(p.type)}</p>
+                            </div>
+                          </div>
                         </TableCell>
                         <TableCell>
                           <span

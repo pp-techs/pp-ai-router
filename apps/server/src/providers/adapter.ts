@@ -6,6 +6,7 @@ import { claudeSubscription } from "./claude-subscription/adapter.ts";
 import { chatgptSubscription } from "./chatgpt-subscription/adapter.ts";
 import { kiro } from "./kiro/adapter.ts";
 import { openAiCompat } from "./openai-compat.ts";
+import { VENDOR_ADAPTERS } from "./presets/index.ts";
 
 export interface UpstreamCall {
   /** Provider base URL (the adapter's `defaultBaseUrl` unless the provider overrides it). */
@@ -24,6 +25,8 @@ export interface UpstreamCall {
   /** Whether the client asked for SSE. */
   stream: boolean;
   signal: AbortSignal;
+  /** The client's conversation id (`x-session-id` or `prompt_cache_key`), for prompt-cache affinity. */
+  sessionId?: string;
   /**
    * Called with what the upstream's answer reveals about the account's allowance (rate-limit
    * headers), for providers that send it with every response, including a refusal.
@@ -97,6 +100,7 @@ export const ADAPTERS: Readonly<Record<string, ProviderAdapter>> = {
   [claudeSubscription.type]: claudeSubscription,
   [chatgptSubscription.type]: chatgptSubscription,
   [kiro.type]: kiro,
+  ...Object.fromEntries(VENDOR_ADAPTERS.map((a) => [a.type, a])),
 };
 
 export const PROVIDER_TYPES = Object.keys(ADAPTERS);
