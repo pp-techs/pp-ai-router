@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 <!-- `bun run version-packages` adds each release's section from its changesets; edit it in the Version Packages PR. -->
 
+## [0.36.0] — 2026-12-08
+
+Add provider now opens a searchable grid of provider types, and there are 25 more API-key vendor types (SambaNova, DeepInfra, Novita, Nebius, SiliconFlow, Ollama Cloud, Kimi and GLM coding plans, Kilo, Cline and others).
+
 ## [0.35.0] — 2026-12-07
 
 Bump lucide-react, recharts, shadcn, @tanstack/router-plugin, @vitejs/plugin-react, @changesets/cli and vite-plus (1.9.0, with vite-plus-core 8.4.0).
