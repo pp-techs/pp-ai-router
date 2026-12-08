@@ -4,11 +4,10 @@ import { useState, type FormEvent } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { api } from "@/api/client";
 import { qk, useAction } from "@/api/queries";
-import type { Provider } from "@/api/types";
+import type { Provider, ProviderType } from "@/api/types";
 import { FormError } from "@/components/form-error";
 import { FormField } from "@/components/form-field";
-import { ModalDialog } from "@/components/modal-dialog";
-import { OptionSelect } from "@/components/option-select";
+import { ModalDialog, type ModalHandle } from "@/components/modal-dialog";
 import { ProviderLogo } from "@/components/provider-logo";
 import { LoadingState } from "@/components/query-state";
 import { Button } from "@/components/ui/button";
@@ -17,33 +16,71 @@ import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { headerMap, headerRows } from "@/lib/headers";
 import { ProviderSettingsFields, type ProviderSettingsDraft } from "./provider-fields";
+import { ProviderTypePicker } from "./provider-type-picker";
 
 const ID_PATTERN = "[a-z0-9][a-z0-9_\\-]{0,62}";
 
 type CreateProps = Record<string, unknown>;
 
-/** Add a provider, then open it. Resolves `true` once created, `false` if dismissed. */
+/** Add a provider: pick its type, fill in the settings, then open it. Resolves `true` once created. */
 export const CreateProviderModal = createModal<CreateProps, boolean>(
   "create-provider",
-  ({ modal }) => (
+  ({ modal }) => <CreateProviderDialog modal={modal} />,
+);
+
+function CreateProviderDialog({ modal }: { modal: ModalHandle<boolean> }) {
+  const types = useQuery({ queryKey: qk.providerTypes, queryFn: api.providerTypes });
+  const [picked, setPicked] = useState<ProviderType | null>(null);
+  // Kept here so going back from the form returns to the same results.
+  const [query, setQuery] = useState("");
+
+  return (
     <ModalDialog
       modal={modal}
       dismissed={false}
+      wide={!picked}
       title="Add provider"
-      description="Connect an upstream endpoint. Credentials are added after it is created."
+      description={
+        picked
+          ? "Connect an upstream endpoint. Credentials are added after it is created."
+          : "Choose what to connect."
+      }
     >
-      <CreateProviderForm
-        onDone={() => modal.resolve(true)}
-        onCancel={() => modal.resolve(false)}
-      />
+      {picked ? (
+        <CreateProviderForm
+          selected={picked}
+          onBack={() => setPicked(null)}
+          onDone={() => modal.resolve(true)}
+          onCancel={() => modal.resolve(false)}
+        />
+      ) : types.isPending ? (
+        <LoadingState />
+      ) : types.isError ? (
+        <FormError error={types.error} />
+      ) : (
+        <ProviderTypePicker
+          types={types.data}
+          query={query}
+          onQueryChange={setQuery}
+          onPick={setPicked}
+        />
+      )}
     </ModalDialog>
-  ),
-);
+  );
+}
 
-function CreateProviderForm({ onDone, onCancel }: { onDone: () => void; onCancel: () => void }) {
+function CreateProviderForm({
+  selected,
+  onBack,
+  onDone,
+  onCancel,
+}: {
+  selected: ProviderType;
+  onBack: () => void;
+  onDone: () => void;
+  onCancel: () => void;
+}) {
   const navigate = useNavigate();
-  const types = useQuery({ queryKey: qk.providerTypes, queryFn: api.providerTypes });
-  const [typeChoice, setTypeChoice] = useState<string | null>(null);
   // null = "untouched": show the type's default (and let the server apply it).
   const [idEdit, setIdEdit] = useState<string | null>(null);
   const [baseUrlEdit, setBaseUrlEdit] = useState<string | null>(null);
@@ -55,8 +92,7 @@ function CreateProviderForm({ onDone, onCancel }: { onDone: () => void; onCancel
     headers: [],
   });
 
-  const selected = types.data?.find((t) => t.type === typeChoice) ?? types.data?.[0];
-  const defaultUrl = selected?.default_base_url ?? "";
+  const defaultUrl = selected.default_base_url ?? "";
 
   const create = useAction(api.createProvider, {
     invalidate: [qk.providers],
@@ -70,7 +106,6 @@ function CreateProviderForm({ onDone, onCancel }: { onDone: () => void; onCancel
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    if (!selected) return;
     const baseUrl = baseUrlEdit?.trim();
     create.mutate({
       id: (idEdit ?? selected.type).trim(),
@@ -84,25 +119,22 @@ function CreateProviderForm({ onDone, onCancel }: { onDone: () => void; onCancel
     });
   }
 
-  if (types.isPending) return <LoadingState />;
-  if (types.isError) return <FormError error={types.error} />;
-
   return (
     <form onSubmit={submit} className="grid gap-4">
-      <FormField label="Type">
-        <OptionSelect
-          value={selected?.type ?? ""}
-          onValueChange={(value) => {
-            setTypeChoice(value);
-            setBaseUrlEdit(null);
-          }}
-          options={types.data.map((t) => ({
-            value: t.type,
-            label: t.label,
-            icon: <ProviderLogo type={t.type} className="size-5" />,
-          }))}
-        />
-      </FormField>
+      <div className="flex items-center gap-2 rounded-lg border p-2">
+        <ProviderLogo type={selected.type} />
+        <span className="min-w-0 flex-1 truncate font-medium">{selected.label}</span>
+        {/* Leaving the form mid-request would unmount the only place its error shows. */}
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          onClick={onBack}
+          disabled={create.isPending}
+        >
+          Change
+        </Button>
+      </div>
       <FormField
         label="ID"
         hint="Used in model names: <id>/<model>. Lowercase letters, digits, - and _."
@@ -111,7 +143,7 @@ function CreateProviderForm({ onDone, onCancel }: { onDone: () => void; onCancel
           required
           pattern={ID_PATTERN}
           maxLength={63}
-          value={idEdit ?? selected?.type ?? ""}
+          value={idEdit ?? selected.type}
           onChange={(e) => setIdEdit(e.target.value)}
         />
       </FormField>
@@ -121,7 +153,7 @@ function CreateProviderForm({ onDone, onCancel }: { onDone: () => void; onCancel
           if (base_url !== undefined) setBaseUrlEdit(base_url);
           setSettings((s) => ({ ...s, ...rest }));
         }}
-        baseUrlRequired={selected?.default_base_url === null}
+        baseUrlRequired={selected.default_base_url === null}
       />
       <FormError error={create.error} />
       <DialogFooter>
