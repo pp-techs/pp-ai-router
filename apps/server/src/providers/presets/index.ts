@@ -431,6 +431,22 @@ const kimiCoding: ChatVendor = {
   label: "Kimi Coding Plan",
   baseUrl: "https://api.kimi.com/coding/v1",
   promptCacheKey: true,
+  // The coding endpoint's own ids (kimi.com/code docs, models): all take low/high/max except the
+  // highspeed K2.7, and K3.1 Pro and that one cannot stop thinking.
+  reasoning(body, asked, model) {
+    if (!asked) return;
+    const fixed = model === "kimi-for-coding-highspeed";
+    if (!asked.on) {
+      if (!fixed && !model.startsWith("k3.1")) body.thinking = { type: "disabled" };
+      return;
+    }
+    // The K3 ids do not use `thinking`.
+    if (!isKimiK3(model)) body.thinking = { type: "enabled" };
+    if (!fixed && asked.effort) {
+      const up = { medium: "high", xhigh: "max" }[asked.effort as "medium" | "xhigh"];
+      body.reasoning_effort = up ?? nearest(asked.effort, ["low", "high", "max"]);
+    }
+  },
 };
 
 const zhipuCoding: ChatVendor = {

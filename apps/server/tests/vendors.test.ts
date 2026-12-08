@@ -219,7 +219,21 @@ describe("vendor provider types", () => {
       ["alibaba-coding-plan", "qwen3.7-plus", "none", { enable_thinking: false }],
       ["volcengine", "doubao", "low", { thinking: { type: "enabled" } }],
       ["kimi-coding", "k3", "high", { reasoning_effort: "high" }],
-      ["kimi-coding", "kimi-for-coding", "high", { thinking: { type: "enabled" } }],
+      ["kimi-coding", "k3", "none", { thinking: { type: "disabled" } }],
+      ["kimi-coding", "k3.1-pro", "none", {}],
+      [
+        "kimi-coding",
+        "kimi-for-coding",
+        "low",
+        { thinking: { type: "enabled" }, reasoning_effort: "low" },
+      ],
+      [
+        "kimi-coding",
+        "kimi-for-coding",
+        "medium",
+        { thinking: { type: "enabled" }, reasoning_effort: "high" },
+      ],
+      ["kimi-coding", "kimi-for-coding-highspeed", "low", { thinking: { type: "enabled" } }],
     ] as const;
     const fields = [
       "reasoning_effort",

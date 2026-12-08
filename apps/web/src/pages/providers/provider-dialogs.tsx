@@ -124,7 +124,14 @@ function CreateProviderForm({
       <div className="flex items-center gap-2 rounded-lg border p-2">
         <ProviderLogo type={selected.type} />
         <span className="min-w-0 flex-1 truncate font-medium">{selected.label}</span>
-        <Button type="button" variant="ghost" size="sm" onClick={onBack}>
+        {/* Leaving the form mid-request would unmount the only place its error shows. */}
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          onClick={onBack}
+          disabled={create.isPending}
+        >
           Change
         </Button>
       </div>
