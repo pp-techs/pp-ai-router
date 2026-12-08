@@ -8,7 +8,10 @@ const LOGOS = import.meta.glob<string>("../assets/providers/*.svg", {
   import: "default",
 });
 
-/** The vendor's mark on a light tile (several are black), or a server glyph for a type without one. */
+/**
+ * The vendor's mark on a light tile (several are black). A type without one shows its initial, and the
+ * custom endpoint a server glyph.
+ */
 export function ProviderLogo({ type, className }: { type: string; className?: string }) {
   const src = LOGOS[`../assets/providers/${type}.svg`];
   return (
@@ -21,8 +24,10 @@ export function ProviderLogo({ type, className }: { type: string; className?: st
     >
       {src ? (
         <img src={src} alt="" className="size-full object-contain" />
-      ) : (
+      ) : type === "openai-compat" ? (
         <ServerIcon className="size-full p-0.5 text-neutral-600!" />
+      ) : (
+        <span className="text-xs font-semibold text-neutral-700 uppercase">{type.charAt(0)}</span>
       )}
     </span>
   );

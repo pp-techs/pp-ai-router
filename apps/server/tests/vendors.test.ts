@@ -208,4 +208,34 @@ describe("vendor provider types", () => {
       expect("stop" in body).toBe(!/grok-4\.[3567]/.test(model));
     }
   });
+
+  it("writes each newer vendor's reasoning switch", async () => {
+    const cases = [
+      ["sambanova", "gpt-oss-120b", "max", { reasoning_effort: "high" }],
+      ["deepinfra", "Qwen3", "high", {}],
+      ["kilo", "m", "high", { reasoning: { effort: "high" } }],
+      ["stepfun", "step-3.7-flash", "xhigh", { reasoning_effort: "high" }],
+      ["venice", "m", "none", { venice_parameters: { disable_thinking: true } }],
+      ["alibaba-coding-plan", "qwen3.7-plus", "none", { enable_thinking: false }],
+      ["volcengine", "doubao", "low", { thinking: { type: "enabled" } }],
+      ["kimi-coding", "k3", "high", { reasoning_effort: "high" }],
+      ["kimi-coding", "kimi-for-coding", "high", { thinking: { type: "enabled" } }],
+    ] as const;
+    const fields = [
+      "reasoning_effort",
+      "reasoning",
+      "venice_parameters",
+      "enable_thinking",
+      "thinking",
+    ];
+    for (const [type, model, asked, expected] of cases) {
+      const { body } = await sent(type, {
+        model,
+        messages: [{ role: "user", content: "hi" }],
+        reasoning_effort: asked,
+      });
+      const written = Object.fromEntries(Object.entries(body).filter(([k]) => fields.includes(k)));
+      expect(written, `${type}/${model}`).toEqual(expected);
+    }
+  });
 });

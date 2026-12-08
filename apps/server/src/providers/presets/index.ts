@@ -1,6 +1,8 @@
 // Vendor provider types. Base URLs and many quirks are adapted from earendil-works/pi (MIT,
 // `packages/ai`). Not all: the model-name patterns, the Gemini thought-signature placeholder and some
 // vendor fields are this router's own, and pi reaches several vendors through other APIs.
+// The vendors from `sambanova` on take their base URLs and reasoning fields from can1357/oh-my-pi
+// and lidge-jun/opencodex (both MIT), reduced to model-name patterns.
 import { isRecord } from "../anthropic/json.ts";
 import { createAnthropicAdapter } from "../anthropic.ts";
 import type { ProviderAdapter } from "../adapter.ts";
@@ -255,7 +257,7 @@ const zai: ChatVendor = {
   },
 };
 
-const isKimiK3 = (model: string) => /^kimi-k3(\.\d+)?(-|$)/.test(model);
+const isKimiK3 = (model: string) => /^(kimi-)?k3(\.\d+)?(-|$)/.test(model);
 
 const moonshotai: ChatVendor = {
   type: "moonshotai",
@@ -322,11 +324,134 @@ const xiaomi: ChatVendor = {
   reasoning: thinkingType,
 };
 
+/** A model host that takes an effort only for the gpt-oss models it serves. */
+const host = (type: string, label: string, baseUrl: string): ChatVendor => ({
+  type,
+  label,
+  baseUrl,
+  maxTokensField: "max_tokens",
+  replay: keep,
+  reasoning(body, asked, model) {
+    if (asked?.on && asked.effort && model.includes("gpt-oss")) {
+      body.reasoning_effort = upToHigh(asked.effort);
+    }
+  },
+});
+
+/** A gateway that reads OpenRouter's `reasoning` object. */
+const gateway = (type: string, label: string, baseUrl: string): ChatVendor => ({
+  ...host(type, label, baseUrl),
+  cacheControl: true,
+  reasoning: openrouter.reasoning,
+});
+
+/** `reasoning_effort` on the vendor's scale; switching reasoning off is left to the vendor. */
+const levels =
+  (scale: readonly string[]): ChatVendor["reasoning"] =>
+  (body, asked) => {
+    if (asked?.on && asked.effort) body.reasoning_effort = nearest(asked.effort, scale);
+  };
+
+const sambanova = host("sambanova", "SambaNova", "https://api.sambanova.ai/v1");
+const deepinfra = host("deepinfra", "DeepInfra", "https://api.deepinfra.com/v1/openai");
+const nebius = host("nebius", "Nebius Token Factory", "https://api.tokenfactory.nebius.com/v1");
+const siliconflow = host("siliconflow", "SiliconFlow", "https://api.siliconflow.com/v1");
+const chutes = host("chutes", "Chutes", "https://llm.chutes.ai/v1");
+const hyperbolic = host("hyperbolic", "Hyperbolic", "https://api.hyperbolic.xyz/v1");
+const digitalocean = host("digitalocean", "DigitalOcean", "https://inference.do-ai.run/v1");
+const scaleway = host("scaleway", "Scaleway", "https://api.scaleway.ai/v1");
+const wandb = host("wandb", "Weights & Biases", "https://api.inference.wandb.ai/v1");
+const aimlapi = host("aimlapi", "AI/ML API", "https://api.aimlapi.com/v1");
+const qianfan = host("qianfan", "Baidu Qianfan", "https://qianfan.baidubce.com/v2");
+
+const novita: ChatVendor = {
+  ...host("novita", "Novita AI", "https://api.novita.ai/openai/v1"),
+  replay: (model) => (/deepseek-(v3\.|r1)/.test(model) ? "require" : "keep"),
+};
+
+const kilo = gateway("kilo", "Kilo Gateway", "https://api.kilo.ai/api/gateway");
+const cline = gateway("cline", "Cline", "https://api.cline.bot/api/v1");
+
+const zenmux: ChatVendor = {
+  ...host("zenmux", "ZenMux", "https://zenmux.ai/api/v1"),
+  reasoning: effort(),
+};
+
+const nanogpt: ChatVendor = {
+  ...host("nanogpt", "NanoGPT", "https://nano-gpt.com/api/v1"),
+  reasoning: effort(),
+};
+
+const venice: ChatVendor = {
+  ...host("venice", "Venice", "https://api.venice.ai/api/v1"),
+  reasoning(body, asked) {
+    if (!asked) return;
+    if (!asked.on) {
+      const own = isRecord(body.venice_parameters) ? body.venice_parameters : {};
+      body.venice_parameters = { ...own, disable_thinking: true };
+    } else if (asked.effort) body.reasoning_effort = asked.effort;
+  },
+};
+
+const synthetic: ChatVendor = {
+  ...host("synthetic", "Synthetic", "https://api.synthetic.new/openai/v1"),
+  reasoning: levels(["minimal", "low", "medium", "high", "xhigh"]),
+};
+
+const stepfun: ChatVendor = {
+  ...host("stepfun", "StepFun", "https://api.stepfun.ai/v1"),
+  reasoning: levels(["low", "medium", "high"]),
+};
+
+const ollamaCloud: ChatVendor = {
+  ...host("ollama-cloud", "Ollama Cloud", "https://ollama.com/v1"),
+  replay: (model) => (model.startsWith("glm-5.2") ? "keep" : "drop"),
+  reasoning: effort(undefined, upToHigh),
+};
+
+const alibabaCodingPlan: ChatVendor = {
+  ...host(
+    "alibaba-coding-plan",
+    "Alibaba Coding Plan (Qwen)",
+    "https://coding-intl.dashscope.aliyuncs.com/v1",
+  ),
+  reasoning(body, asked) {
+    if (asked) body.enable_thinking = asked.on;
+  },
+};
+
+const volcengine: ChatVendor = {
+  ...host("volcengine", "Volcengine Ark (Doubao)", "https://ark.cn-beijing.volces.com/api/v3"),
+  reasoning: thinkingType,
+};
+
+const kimiCoding: ChatVendor = {
+  ...moonshotai,
+  type: "kimi-coding",
+  label: "Kimi Coding Plan",
+  baseUrl: "https://api.kimi.com/coding/v1",
+  promptCacheKey: true,
+};
+
+const zhipuCoding: ChatVendor = {
+  ...zai,
+  type: "zhipu-coding",
+  label: "Zhipu BigModel (GLM Coding Plan, China)",
+  baseUrl: "https://open.bigmodel.cn/api/coding/paas/v4",
+};
+
 /** Vendors reached through their Anthropic-compatible Messages API. */
 const minimax = createAnthropicAdapter({
   type: "minimax",
   label: "MiniMax",
   defaultBaseUrl: "https://api.minimax.io/anthropic/v1",
+  headers: (token) => ({ "x-api-key": token }),
+});
+
+const minimaxCn = createAnthropicAdapter({
+  type: "minimax-cn",
+  label: "MiniMax (China)",
+  defaultBaseUrl: "https://api.minimaxi.com/anthropic/v1",
   headers: (token) => ({ "x-api-key": token }),
 });
 
@@ -342,6 +467,16 @@ export const VENDOR_ADAPTERS: readonly ProviderAdapter[] = [
   ...[together, fireworks, zai, moonshotai, huggingface, nvidia, baseten, xiaomi].map(
     createChatAdapter,
   ),
+  ...[sambanova, deepinfra, novita, nebius, siliconflow, chutes, hyperbolic, venice].map(
+    createChatAdapter,
+  ),
+  ...[synthetic, stepfun, alibabaCodingPlan, kimiCoding, zhipuCoding, volcengine, qianfan].map(
+    createChatAdapter,
+  ),
+  ...[ollamaCloud, kilo, cline, zenmux, nanogpt, aimlapi, digitalocean, scaleway, wandb].map(
+    createChatAdapter,
+  ),
   minimax,
+  minimaxCn,
   vercelAiGateway,
 ];
