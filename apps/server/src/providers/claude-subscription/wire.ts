@@ -11,7 +11,7 @@ import {
   SYSTEM_INSTRUCTION,
   TOOL_PREFIX,
 } from "./constants.ts";
-import { claudeCodeBetas } from "./betas.ts";
+import { CACHE_DIAGNOSIS_BETA, claudeCodeBetas, refusedBetas } from "./betas.ts";
 import { billingHeader, cliUserAgent, metadataUserId, sessionId, signBody } from "./identity.ts";
 import { resolveTurn, turnBillingFields, turnHeaders } from "./turn.ts";
 
@@ -250,6 +250,9 @@ export function prepareSubscriptionRequest(
   // accepts `diagnostics`; a strict gateway rejects unknown body fields (oh-my-pi 19.4.4, #21756).
   if (agent && isOfficialApi(baseUrl)) out.diagnostics = { previous_message_id: null };
   if (stream !== undefined) out.stream = stream;
+  const withheld = refusedBetas({ token, meta, baseUrl: baseUrl ?? "" });
+  // `diagnostics` rides with its beta.
+  if (withheld.has(CACHE_DIAGNOSIS_BETA)) delete out.diagnostics;
   const betas = claudeCodeBetas({
     model: String(payload.model),
     agent,
@@ -260,7 +263,7 @@ export function prepareSubscriptionRequest(
   return {
     body: signBody(JSON.stringify(out)),
     headers: {
-      "anthropic-beta": betas.join(","),
+      "anthropic-beta": betas.filter((beta) => !withheld.has(beta)).join(","),
       ...turnHeaders(turn),
       "X-Claude-Code-Session-Id": session,
     },
