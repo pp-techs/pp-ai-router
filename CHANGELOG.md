@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 <!-- `bun run version-packages` adds each release's section from its changesets; edit it in the Version Packages PR. -->
 
+## [0.37.0] — 2026-12-12
+
+The admin UI now follows the PP design system: barely cool greys with one brand blue, Geist and Geist Mono, rounder compact controls (buttons, fields, menus, dialogs, tooltips, badges), filled fields, smaller headings and softer overlays. The logo tile stays monochrome.
+
+Sync subscription providers with opencodex, oh-my-pi and pi: Kiro conversations are now cacheable (a cache point on the current turn), Claude subscription requests are resent without any `anthropic-beta` value Anthropic rejects, GPT-6.3 Astra is listed for ChatGPT and Kiro, and the Codex user agent reports pi 1.10.0.
+
 ## [0.36.0] — 2026-12-08
 
 Add provider now opens a searchable grid of provider types, and there are 25 more API-key vendor types (SambaNova, DeepInfra, Novita, Nebius, SiliconFlow, Ollama Cloud, Kimi and GLM coding plans, Kilo, Cline and others).
