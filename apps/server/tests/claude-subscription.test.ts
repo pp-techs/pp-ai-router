@@ -662,6 +662,35 @@ describe("requests", () => {
     expect(s.claude.messages()).toHaveLength(3);
   });
 
+  it("resends without a beta Anthropic names as unexpected, and keeps it left out", async () => {
+    const s = await setup();
+    await s.login();
+    const beta = "cache-diagnosis-2026-04-07";
+    s.claude.replies.push(
+      Response.json(
+        {
+          type: "error",
+          error: {
+            type: "invalid_request_error",
+            message: `Unexpected value(s) \`${beta}\`, \`oauth-2025-04-20\` for the \`anthropic-beta\` header.`,
+          },
+        },
+        { status: 400 },
+      ),
+    );
+    const tools = [{ type: "function", function: { name: "f", parameters: { type: "object" } } }];
+    expect((await chat(s, { tools })).status).toBe(200);
+    expect((await chat(s, { tools })).status).toBe(200);
+
+    const [rejected, resent, next] = s.claude.messages();
+    expect(rejected!.headers.get("anthropic-beta")).toContain(beta);
+    for (const sent of [resent!, next!]) {
+      expect(sent.headers.get("anthropic-beta")).not.toContain(beta);
+      expect(sent.headers.get("anthropic-beta")).toContain("oauth-2025-04-20");
+      expect(sent.body).not.toHaveProperty("diagnostics");
+    }
+  });
+
   it("retries every concurrent request rejected as too old, not just the first", async () => {
     // Adoption is process-wide: the judgement uses the version each failed request sent, so a second
     // request that sent the same stale version still retries (oh-my-pi 18.18.8).

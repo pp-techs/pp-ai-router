@@ -37,6 +37,7 @@ const model = (id: string, name: string, contextWindow: number): ModelInfo => ({
  * cannot use it. Which of these an account may use depends on its plan.
  */
 export const CODEX_MODELS: readonly ModelInfo[] = [
+  model("gpt-6.3-astra", "GPT-6.3 Astra", 272_000),
   model("gpt-6.2-astra", "GPT-6.2 Astra", 272_000),
   model("gpt-6.2-sol", "GPT-6.2 Sol", 272_000),
   model("gpt-6.1-sol", "GPT-6.1 Sol", 500_000),

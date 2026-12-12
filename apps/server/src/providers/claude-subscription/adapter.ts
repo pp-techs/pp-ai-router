@@ -1,6 +1,7 @@
 // Adapted from can1357/oh-my-pi (MIT) and lidge-jun/opencodex (MIT)
 import type { ProviderAdapter } from "../adapter.ts";
 import { createAnthropicAdapter } from "../anthropic.ts";
+import { withholdRefusedBetas } from "./betas.ts";
 import { DEFAULT_BASE_URL } from "./constants.ts";
 import { adoptRequiredVersion, cliVersion } from "./identity.ts";
 import { createClaudeSubscriptionOAuth, type OAuthDeps } from "./oauth.ts";
@@ -12,7 +13,7 @@ import { prepareSubscriptionRequest, restoreToolNames, subscriptionHeaders } fro
  * Claude account's subscription instead of an API key. The token is a Bearer and the request is a
  * Claude Code request (betas, headers, signed billing block, identity, metadata); tool names are
  * wrapped on the way out and unwrapped on the way back. A "Claude Code is too old" rejection moves the
- * presented version up and resends once. Every answer's rate-limit headers update the account's quota,
+ * presented version up, and a refused beta is left out; either way the request is resent once. Every answer's rate-limit headers update the account's quota,
  * and Opus/Sonnet/Fable/Mythos are separate model scopes of it.
  */
 export function createClaudeSubscriptionAdapter(deps: OAuthDeps = {}): ProviderAdapter {
@@ -28,7 +29,12 @@ export function createClaudeSubscriptionAdapter(deps: OAuthDeps = {}): ProviderA
     headers: subscriptionHeaders,
     messagesQuery: "beta=true",
     prepare: prepareSubscriptionRequest,
-    retryRejection: { requestVersion: cliVersion, accept: adoptRequiredVersion },
+    retryRejection: {
+      requestVersion: cliVersion,
+      // A rejection is one of the two: a newer minimum CLI version, or a beta to leave out.
+      accept: (rejection, sent) =>
+        adoptRequiredVersion(rejection, sent.version) || withholdRefusedBetas(rejection, sent),
+    },
     restore: restoreToolNames,
   });
 }

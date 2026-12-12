@@ -318,6 +318,7 @@ describe("request building", () => {
       { assistantResponseMessage: { content: "It is 12C." } },
     ]);
     expect(state.currentMessage.userInputMessage).toEqual({
+      cachePoint: { type: "default" },
       content: "Thanks",
       modelId: "claude-sonnet-4.5",
       origin: "AI_EDITOR",
@@ -2016,7 +2017,7 @@ describe("kiro through the gateway", () => {
       const token = seen.headers.authorization!.slice("Bearer ".length);
       if (!idp.state.valid.has(token))
         return new Response('{"message":"The bearer token is invalid"}', { status: 401 });
-      void n;
+      n;
       return eventStream(okFrames(), [9, 4]);
     });
     const adapter = createKiroAdapter({ fetch: combined.fetch, now: getNow });

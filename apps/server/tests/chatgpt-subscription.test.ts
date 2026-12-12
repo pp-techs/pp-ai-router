@@ -895,7 +895,7 @@ describe("adapter", () => {
       "session-id": "conv-1",
       "x-client-request-id": "conv-1",
     });
-    expect(USER_AGENT).toMatch(/^pi\/1\.8\.0 \(\w+; (node|bun)\/v?[\d.]+; \w+\)$/);
+    expect(USER_AGENT).toMatch(/^pi\/1\.10\.0 \(\w+; (node|bun)\/v?[\d.]+; \w+\)$/);
     expect(sent.body).toMatchObject({
       model: "gpt-5.6-sol",
       store: false,

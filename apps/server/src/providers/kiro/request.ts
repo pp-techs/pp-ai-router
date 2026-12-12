@@ -48,6 +48,7 @@ export interface KiroUserInputMessage {
   modelId: string;
   origin: string;
   userInputMessageContext?: { tools?: unknown[]; toolResults?: KiroToolResult[] };
+  cachePoint?: { type: "default" };
   images?: KiroImage[];
 }
 
@@ -508,6 +509,9 @@ export function buildKiroRequest(body: Rec, identity: RequestIdentity): BuiltKir
   const history = turns.map(toEntry);
   const current = toEntry(currentTurn);
   const currentMessage = current.userInputMessage!;
+  // Kiro may cache the conversation up to this turn. Without the point it meters every turn of a long
+  // conversation as a full, uncached prompt read (opencodex `buildKiroPayload`).
+  currentMessage.cachePoint = { type: "default" };
 
   // Kiro has no system role: the prompt rides in front of the first user message.
   if (systemParts.length > 0) {
