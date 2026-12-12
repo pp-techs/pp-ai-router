@@ -235,7 +235,7 @@ function PasteFlow({
         <Textarea
           required
           rows={3}
-          className="field-sizing-fixed font-mono text-xs break-all"
+          className="field-sizing-fixed resize-y font-mono text-xs break-all"
           value={input}
           onChange={(e) => setInput(e.target.value)}
         />
