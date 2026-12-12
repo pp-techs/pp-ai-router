@@ -214,7 +214,7 @@ function Results({
                 <span className="flex items-center gap-2">
                   <button
                     type="button"
-                    className="flex items-center gap-1.5 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="flex items-center gap-1.5 rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/30"
                     aria-expanded={!isCollapsed}
                     aria-label={`${isCollapsed ? "Expand" : "Collapse"} ${group.provider}`}
                     onClick={() => toggleCollapsed(group.provider)}

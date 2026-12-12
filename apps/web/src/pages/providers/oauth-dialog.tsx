@@ -170,8 +170,10 @@ function DeviceFlow({
         </li>
         <li>Enter this code and approve the sign-in:</li>
       </ol>
-      <div className="flex items-center justify-center gap-3 rounded-lg bg-muted py-5">
-        <code className="text-3xl font-semibold tracking-widest select-all">{start.user_code}</code>
+      <div className="flex items-center justify-center gap-3 rounded-2xl bg-muted py-5">
+        <code className="font-mono text-2xl font-medium tracking-widest select-all">
+          {start.user_code}
+        </code>
         <CopyButton text={start.user_code} />
       </div>
       <p role="status" className="flex items-center gap-2 text-muted-foreground">

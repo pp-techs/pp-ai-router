@@ -75,7 +75,7 @@ function CreateKeyForm({ onDone }: { onDone: (key: CreatedKey | null) => void })
           <p className="text-muted-foreground">No limits: this key is unrestricted.</p>
         )}
         {limits.map((draft, i) => (
-          <div key={i} className="grid gap-2 rounded-lg border border-border bg-muted/40 p-3">
+          <div key={i} className="grid gap-2 rounded-2xl border border-border bg-muted/40 p-3">
             <LimitFields
               draft={draft}
               onChange={(patch) => {

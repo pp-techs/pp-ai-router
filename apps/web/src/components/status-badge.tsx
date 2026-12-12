@@ -5,19 +5,19 @@ import { cn } from "@/lib/utils";
 export type Tone = "neutral" | "ok" | "warn" | "danger" | "accent";
 
 // The theme has no success or warning colors, so those two tones borrow Tailwind's emerald and amber.
-// Every tone is a soft tint with a hairline border and a leading dot, never a solid fill (accent excepted).
+// Every tone is a soft tint with coloured text and a leading dot, never a solid fill (accent excepted).
 const TONES: Record<Tone, { variant: "default" | "secondary" | "destructive"; className: string }> =
   {
-    neutral: { variant: "secondary", className: "border-border" },
+    neutral: { variant: "secondary", className: "" },
     accent: { variant: "default", className: "" },
-    danger: { variant: "destructive", className: "border-destructive/20" },
+    danger: { variant: "destructive", className: "" },
     ok: {
       variant: "secondary",
-      className: "border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
+      className: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
     },
     warn: {
       variant: "secondary",
-      className: "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400",
+      className: "bg-amber-500/10 text-amber-700 dark:text-amber-400",
     },
   };
 

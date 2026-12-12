@@ -82,11 +82,11 @@ function AuditRow({
     <TableRow>
       <TableCell className="text-xs whitespace-nowrap">{formatDateTime(log.ts)}</TableCell>
       <TableCell>
-        <span className="inline-flex items-center rounded-md bg-muted px-2 py-0.5 font-mono text-xs font-medium">
+        <span className="inline-flex items-center rounded-2xl bg-muted px-2 py-0.5 font-mono text-xs font-medium">
           {log.category}
         </span>
       </TableCell>
-      <TableCell className="font-mono text-xs font-semibold">{log.action}</TableCell>
+      <TableCell className="font-mono text-xs font-medium">{log.action}</TableCell>
       <TableCell className="font-mono text-xs whitespace-normal text-muted-foreground">
         <ActorCell actor={log.actor} keyName={keyName} />
       </TableCell>
@@ -362,7 +362,7 @@ export function AuditLogsPage() {
             {parsedDetails !== null && parsedDetails !== undefined && (
               <div>
                 <span className="text-xs font-medium text-muted-foreground">Payload Details:</span>
-                <pre className="mt-1 max-h-60 overflow-auto rounded bg-muted/50 p-2 font-mono text-xs break-all whitespace-pre-wrap">
+                <pre className="mt-1 max-h-60 overflow-auto rounded-2xl bg-muted/50 p-2 font-mono text-xs break-all whitespace-pre-wrap">
                   {typeof parsedDetails === "string"
                     ? parsedDetails
                     : JSON.stringify(parsedDetails, null, 2)}

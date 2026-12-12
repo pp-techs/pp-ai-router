@@ -121,7 +121,7 @@ function CreateProviderForm({
 
   return (
     <form onSubmit={submit} className="grid gap-4">
-      <div className="flex items-center gap-2 rounded-lg border p-2">
+      <div className="flex items-center gap-2 rounded-2xl border p-2">
         <ProviderLogo type={selected.type} />
         <span className="min-w-0 flex-1 truncate font-medium">{selected.label}</span>
         {/* Leaving the form mid-request would unmount the only place its error shows. */}

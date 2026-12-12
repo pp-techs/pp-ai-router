@@ -41,7 +41,7 @@ export function PricingSyncCard() {
   });
 
   const syncButton = (
-    <Button size="sm" disabled={sync.isPending} onClick={() => sync.mutate()}>
+    <Button variant="outline" size="sm" disabled={sync.isPending} onClick={() => sync.mutate()}>
       {sync.isPending ? (
         <Spinner data-icon="inline-start" />
       ) : (

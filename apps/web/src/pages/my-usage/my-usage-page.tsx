@@ -38,7 +38,7 @@ export function MyUsagePage() {
           <div className="flex items-center gap-3">
             <BrandMark />
             <div className="grid text-sm leading-tight">
-              <span className="font-heading font-semibold">{info.data?.name ?? "AI Router"}</span>
+              <span className="font-heading font-medium">{info.data?.name ?? "AI Router"}</span>
               <code className="font-mono text-xs text-muted-foreground">
                 {info.data ? `${info.data.prefix}…` : "API key"}
               </code>

@@ -119,7 +119,7 @@ function KeyRow({
               </ul>
             )}
             {apiKey.group_limits.length > 0 && (
-              <div className="grid gap-2 rounded-md border border-dashed border-border bg-muted/30 p-2">
+              <div className="grid gap-2 rounded-2xl border border-dashed border-border bg-muted/30 p-2">
                 <p className="text-xs font-medium text-muted-foreground">From group {groupName}</p>
                 <ul className="grid gap-3">
                   {apiKey.group_limits.map((limit) => (
