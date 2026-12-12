@@ -86,7 +86,12 @@ export function QuotaCard({ provider }: { provider: Provider }) {
       title="Quota"
       flush
       actions={
-        <Button size="sm" disabled={refresh.isPending} onClick={() => refresh.mutate()}>
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={refresh.isPending}
+          onClick={() => refresh.mutate()}
+        >
           {refresh.isPending ? (
             <Spinner data-icon="inline-start" />
           ) : (

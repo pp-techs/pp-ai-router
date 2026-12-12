@@ -124,7 +124,7 @@ function NavUser() {
             <ChevronsUpDownIcon className="ml-auto size-4" />
           </DropdownMenuTrigger>
           <DropdownMenuContent
-            className="min-w-56 rounded-lg"
+            className="min-w-56"
             side={isMobile ? "bottom" : "right"}
             align="end"
             sideOffset={4}
@@ -168,7 +168,7 @@ export function AppSidebar() {
             <SidebarMenuButton size="lg" render={<Link to="/" />}>
               <BrandMark />
               <div className="grid flex-1 text-left text-sm leading-tight">
-                <span className="truncate font-heading font-semibold">AI Router</span>
+                <span className="truncate font-heading font-medium">AI Router</span>
                 <span className="truncate text-xs">Admin console</span>
               </div>
             </SidebarMenuButton>

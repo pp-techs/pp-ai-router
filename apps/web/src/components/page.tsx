@@ -16,7 +16,7 @@ export function PageHeader({
     <header className="mb-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="font-heading text-2xl font-semibold tracking-tight">{title}</h1>
+          <h1 className="font-heading text-base font-medium">{title}</h1>
           {description && <p className="mt-1 max-w-2xl text-muted-foreground">{description}</p>}
         </div>
         {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
@@ -78,9 +78,7 @@ export function Stat({
           <p className="text-xs font-medium text-muted-foreground">{label}</p>
           {Icon && <Icon className="size-4 text-muted-foreground" aria-hidden />}
         </div>
-        <p className="mt-1 font-heading text-3xl font-semibold tracking-tight tabular-nums">
-          {value}
-        </p>
+        <p className="mt-1 font-heading text-2xl font-medium tabular-nums">{value}</p>
         {hint && <p className="mt-1 text-xs text-muted-foreground">{hint}</p>}
       </CardContent>
     </Card>

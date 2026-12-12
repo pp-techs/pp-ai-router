@@ -18,7 +18,7 @@ export function ProviderLogo({ type, className }: { type: string; className?: st
     <span
       aria-hidden
       className={cn(
-        "inline-flex size-7 shrink-0 items-center justify-center rounded-md border bg-white p-0.5",
+        "inline-flex size-7 shrink-0 items-center justify-center rounded-xl border bg-white p-0.5",
         className,
       )}
     >
@@ -27,7 +27,7 @@ export function ProviderLogo({ type, className }: { type: string; className?: st
       ) : type === "openai-compat" ? (
         <ServerIcon className="size-full p-0.5 text-neutral-600!" />
       ) : (
-        <span className="text-xs font-semibold text-neutral-700 uppercase">{type.charAt(0)}</span>
+        <span className="text-xs font-medium text-neutral-700 uppercase">{type.charAt(0)}</span>
       )}
     </span>
   );

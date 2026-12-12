@@ -25,15 +25,8 @@ const METRICS: Record<BreakdownMetric, { label: string; format: (n: number) => s
   tokens: { label: "Tokens", format: formatInt },
 };
 
-// Series need real hues to tell apart; the theme's chart tokens are a single-hue ramp.
-const PALETTE = [
-  "oklch(0.62 0.17 255)",
-  "oklch(0.7 0.16 150)",
-  "oklch(0.75 0.15 75)",
-  "oklch(0.63 0.2 20)",
-  "oklch(0.62 0.18 305)",
-  "oklch(0.7 0.12 200)",
-];
+// Series need real hues to tell apart; `--series-*` in index.css extends the theme's chart tokens.
+const PALETTE = [1, 2, 3, 4, 5, 6].map((n) => `var(--series-${n})`);
 const OTHER_COLOR = "var(--muted-foreground)";
 
 const compact = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 });

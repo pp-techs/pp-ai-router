@@ -75,29 +75,29 @@ export function SummaryTable({
       {totals && (
         <TableFooter>
           <TableRow>
-            <TableCell className="font-semibold">
+            <TableCell className="font-medium">
               Total ({formatInt(rows.length)} {groupLabel.toLowerCase()}
               {rows.length === 1 ? "" : "s"})
             </TableCell>
-            <TableCell className="text-right font-semibold tabular-nums">
+            <TableCell className="text-right font-medium tabular-nums">
               {formatInt(totals.requests)}
             </TableCell>
-            <TableCell className="text-right font-semibold tabular-nums">
+            <TableCell className="text-right font-medium tabular-nums">
               {formatInt(totals.input_tokens)}
             </TableCell>
-            <TableCell className="text-right font-semibold tabular-nums">
+            <TableCell className="text-right font-medium tabular-nums">
               {formatInt(totals.output_tokens)}
             </TableCell>
-            <TableCell className="text-right font-semibold tabular-nums">
+            <TableCell className="text-right font-medium tabular-nums">
               {formatPercent(cacheHitRate(totals), 0)}
             </TableCell>
-            <TableCell className="text-right font-semibold tabular-nums">
+            <TableCell className="text-right font-medium tabular-nums">
               {formatPercent(errorRate(totals))}
             </TableCell>
-            <TableCell className="text-right font-semibold tabular-nums">
+            <TableCell className="text-right font-medium tabular-nums">
               {totals.requests > 0 ? formatLatency(totals.avg_latency_ms) : "—"}
             </TableCell>
-            <TableCell className="text-right font-semibold whitespace-nowrap tabular-nums">
+            <TableCell className="text-right font-medium whitespace-nowrap tabular-nums">
               {formatUsd(totals.cost_usd)}
             </TableCell>
           </TableRow>

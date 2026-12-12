@@ -131,7 +131,7 @@ export function ProvidersPage() {
                         </TableCell>
                         <TableCell>
                           <span
-                            className="inline-block max-w-64 truncate rounded-md bg-muted px-2 py-0.5 align-middle font-mono text-xs text-muted-foreground"
+                            className="inline-block max-w-64 truncate rounded-2xl bg-muted px-2 py-0.5 align-middle font-mono text-xs text-muted-foreground"
                             title={p.base_url}
                           >
                             {p.base_url}

@@ -21,7 +21,7 @@
 | Signal (provider dots) | `#F2542D` | 242 84 45   | 0 65 90 5                            |
 | Paper                  | `#FAF9F5` | 250 249 245 | 0 0 2 2                              |
 
-Contrast: Ink on white 16:1; Signal on white 3.4:1, Signal on Ink 5.1:1. Signal is for the dots and large graphics only, never body text. Ink matches the admin UI's `--primary` neutral.
+Contrast: Ink on white 16:1; Signal on white 3.4:1, Signal on Ink 5.1:1. Signal is for the dots and large graphics only, never body text. In the admin UI the mark's tile is drawn with the theme's `--foreground` / `--background` greys (a dark tile in light mode, a light one in dark mode), not the blue `--primary`.
 
 ## Type
 

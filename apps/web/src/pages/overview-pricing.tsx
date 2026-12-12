@@ -4,6 +4,7 @@ import { api } from "@/api/client";
 import { useOpenSettings } from "@/components/settings/settings-link";
 import { qk } from "@/api/queries";
 import { StatusBadge } from "@/components/status-badge";
+import { Button } from "@/components/ui/button";
 import { Panel } from "@/components/page";
 import { EmptyState, QueryBoundary } from "@/components/query-state";
 import { formatDateTime, formatInt } from "@/lib/format";
@@ -17,13 +18,9 @@ export function OverviewPricing() {
       title="Pricing sync"
       description="Catalog sync status and pricing feeds."
       actions={
-        <button
-          type="button"
-          className="text-sm font-medium text-primary hover:underline"
-          onClick={() => openSettings("pricing")}
-        >
+        <Button variant="link" size="sm" className="px-0" onClick={() => openSettings("pricing")}>
           Manage
-        </button>
+        </Button>
       }
     >
       <QueryBoundary

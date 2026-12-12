@@ -70,8 +70,8 @@ export function LoginPage() {
       <div className="flex w-full max-w-sm flex-col items-center gap-4">
         <Card className="w-full">
           <CardHeader className="items-center text-center">
-            <BrandMark className="mx-auto mb-2 size-10 rounded-xl" />
-            <CardTitle className="text-xl">AI Router</CardTitle>
+            <BrandMark className="mx-auto mb-2 size-10" />
+            <CardTitle>AI Router</CardTitle>
             <CardDescription>{MODES[mode].description}</CardDescription>
           </CardHeader>
           <CardContent>

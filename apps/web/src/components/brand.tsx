@@ -1,11 +1,11 @@
 import { cn } from "@/lib/utils";
 
-/** Fan-out mark (docs/brand): input ring and spokes follow the tile foreground, provider dots keep the brand signal colour. */
+/** Fan-out mark (docs/brand): input ring and spokes follow the ink tile's text colour, provider dots keep the brand signal colour. */
 export function BrandMark({ className }: { className?: string }) {
   return (
     <span
       className={cn(
-        "grid size-8 shrink-0 place-items-center rounded-lg bg-primary text-primary-foreground",
+        "grid size-8 shrink-0 place-items-center rounded-2xl bg-foreground text-background",
         className,
       )}
     >
