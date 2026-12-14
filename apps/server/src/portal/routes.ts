@@ -50,7 +50,7 @@ export function createPortalApp(deps: PortalDeps): Hono<{ Variables: { key: Virt
   });
 
   /** The caller's filters, pinned to the caller's key. */
-  const scoped = (key: VirtualKey, q: Record<string, string>, since?: number) => {
+  const scoped = (key: VirtualKey, q: Record<string, string | undefined>, since?: number) => {
     const filters: Record<string, string | undefined> = { key_id: key.id };
     for (const name of FILTERS) filters[name] = q[name];
     return usageWhere(filters, since, { searchUpstream: false });
