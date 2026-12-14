@@ -1,5 +1,13 @@
 # server
 
+## 0.37.1
+
+### Patch Changes
+
+- 857fd89: Upgrade to Hono 5.
+- 41ec59d: Update dependencies: vite-plus 1.10.0, TanStack Router and Query, ky, lucide-react, shadcn and the Geist font.
+- 7e72fa9: A credential refused for too many concurrent requests (HTTP 403 or 429) now cools down for a few seconds instead of being parked as forbidden.
+
 ## 0.37.0
 
 ### Patch Changes
