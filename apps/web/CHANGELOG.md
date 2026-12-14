@@ -1,5 +1,11 @@
 # web
 
+## 0.37.1
+
+### Patch Changes
+
+- 41ec59d: Update dependencies: vite-plus 1.10.0, TanStack Router and Query, ky, lucide-react, shadcn and the Geist font.
+
 ## 0.37.0
 
 ### Minor Changes

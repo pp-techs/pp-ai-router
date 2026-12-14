@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 <!-- `bun run version-packages` adds each release's section from its changesets; edit it in the Version Packages PR. -->
 
+## [0.37.1] — 2026-12-14
+
+Upgrade to Hono 5.
+
+Update dependencies: vite-plus 1.10.0, TanStack Router and Query, ky, lucide-react, shadcn and the Geist font.
+
+A credential refused for too many concurrent requests (HTTP 403 or 429) now cools down for a few seconds instead of being parked as forbidden.
+
 ## [0.37.0] — 2026-12-12
 
 The admin UI now follows the PP design system: barely cool greys with one brand blue, Geist and Geist Mono, rounder compact controls (buttons, fields, menus, dialogs, tooltips, badges), filled fields, smaller headings and softer overlays. The logo tile stays monochrome.
