@@ -8,6 +8,10 @@ import {
   type VirtualKey,
   type VirtualKeyStore,
 } from "../governance/virtual-keys.ts";
+import {
+  CONCURRENT_LIMIT_COOLDOWN_MS,
+  isConcurrentRequestLimit,
+} from "../pool/concurrent-limit.ts";
 import type { CredentialPool, FailureKind } from "../pool/pool.ts";
 import type { PricingStore } from "../pricing/store.ts";
 import type { ModelPrice, Usage } from "../pricing/types.ts";
@@ -286,17 +290,23 @@ export function createPipeline(deps: GatewayDeps): Pipeline {
         }
 
         const text = (await res.text().catch(() => "")).slice(0, MAX_UPSTREAM_ERROR_CHARS);
-        lease.fail(failure, retryAfterMs(res, now()));
+        const concurrent = isConcurrentRequestLimit(res.status, text);
+        const kind = concurrent ? "rate_limited" : failure;
+        lease.fail(
+          kind,
+          retryAfterMs(res, now()) ?? (concurrent ? CONCURRENT_LIMIT_COOLDOWN_MS : undefined),
+        );
         lease.release();
         // A 429 from a subscription account usually means its allowance is spent: find out (at most
         // once a minute per account) so the pool can park it until the quota resets.
-        if (failure === "rate_limited") void deps.quota.get(credentialId, { maxAgeMs: 60_000 });
+        if (kind === "rate_limited" && !concurrent)
+          void deps.quota.get(credentialId, { maxAgeMs: 60_000 });
         lastUpstream = { status: res.status, message: text };
         deps.log.warn("upstream failure", {
           provider: target.provider,
           credential: credentialId,
           status: res.status,
-          failure,
+          failure: kind,
         });
       }
     }
