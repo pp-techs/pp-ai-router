@@ -233,6 +233,32 @@ describe("request lifecycle", () => {
     expect(up.calls[0]!.body.model).toBe("some-model");
   });
 
+  it("cools a key only briefly after a concurrency-limit 403, unlike any other 403", async () => {
+    let message = "You've reached your concurrent request limit. Please wait and try again.";
+    let refuse = true;
+    const up = await upstream(() =>
+      refuse ? Response.json({ error: { message } }, { status: 403 }) : completion(),
+    );
+    const h = createHarness();
+    await h.addProvider("acme", up.url, ["k1"]);
+    const key = await h.newKey();
+    const call = () => h.chat(key.secret, { model: "acme/m" });
+
+    expect((await call()).status).toBe(502);
+    refuse = false;
+    h.clock.now += 6_000;
+    expect((await call()).status).toBe(200);
+
+    refuse = true;
+    // A billing clause far down the body still rules the burst reading out.
+    message = `Concurrent request limit reached.${" ".repeat(600)}Billing credits exhausted.`;
+    expect((await call()).status).toBe(502);
+    refuse = false;
+    h.clock.now += 6_000;
+    expect((await call()).status).not.toBe(200);
+    expect(up.calls).toHaveLength(3);
+  });
+
   it("rejects missing keys, disallowed models and unknown models with distinct errors", async () => {
     const up = await upstream(() => completion());
     const h = createHarness();
