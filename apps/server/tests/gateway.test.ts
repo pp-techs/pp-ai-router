@@ -250,7 +250,8 @@ describe("request lifecycle", () => {
     expect((await call()).status).toBe(200);
 
     refuse = true;
-    message = "This key may not use that model.";
+    // A billing clause far down the body still rules the burst reading out.
+    message = `Concurrent request limit reached.${" ".repeat(600)}Billing credits exhausted.`;
     expect((await call()).status).toBe(502);
     refuse = false;
     h.clock.now += 6_000;

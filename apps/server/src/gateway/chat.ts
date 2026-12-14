@@ -289,8 +289,9 @@ export function createPipeline(deps: GatewayDeps): Pipeline {
           return new Response(res.body, { status: res.status, headers: passHeaders(res) });
         }
 
-        const text = (await res.text().catch(() => "")).slice(0, MAX_UPSTREAM_ERROR_CHARS);
-        const concurrent = isConcurrentRequestLimit(res.status, text);
+        const body = await res.text().catch(() => "");
+        // The whole body: a billing or reset clause anywhere in it rules a burst limit out.
+        const concurrent = isConcurrentRequestLimit(res.status, body);
         const kind = concurrent ? "rate_limited" : failure;
         lease.fail(
           kind,
@@ -301,7 +302,7 @@ export function createPipeline(deps: GatewayDeps): Pipeline {
         // once a minute per account) so the pool can park it until the quota resets.
         if (kind === "rate_limited" && !concurrent)
           void deps.quota.get(credentialId, { maxAgeMs: 60_000 });
-        lastUpstream = { status: res.status, message: text };
+        lastUpstream = { status: res.status, message: body.slice(0, MAX_UPSTREAM_ERROR_CHARS) };
         deps.log.warn("upstream failure", {
           provider: target.provider,
           credential: credentialId,
