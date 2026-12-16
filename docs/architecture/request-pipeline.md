@@ -28,8 +28,9 @@ flowchart TD
 5. **Per target**: price lookup (`UNPRICED_MODELS=reject` skips unpriced targets), then up to `max_key_attempts` credentials chosen by the pool, excluding ones already tried. Sticky key = `x-session-id`, `prompt_cache_key` or `user`.
 6. **Upstream call** with `UPSTREAM_TIMEOUT_MS` (time to headers) combined with the client abort signal. Streaming adds `stream_options.include_usage`. The call carries the provider's custom headers merged with the chosen credential's overrides (see [provider-adapters.md](provider-adapters.md)).
 7. **Classification** (`classify`): 429 rate-limited, 5xx server error, 403 forbidden (a 403 or 429 naming a concurrent-request limit is a few seconds of rate limiting instead, `pool/concurrent-limit.ts`), 401 auth; others (400/404/422) are the caller's fault and are returned without retry.
-8. **Response**: `x-router-provider` header added; streams are tapped to capture usage and release the lease at the end. A stream without a usage chunk is recorded `aborted`/`no_usage` with 0 tokens.
+8. **Response**: `x-router-provider` header added; streams are tapped to capture usage and release the lease at the end. An answer is complete once `[DONE]`, or the usage plus a `finish_reason` for every requested choice, has passed; a client hanging up after that is `ok`, though upstream still holds the connection open. Leaving earlier is `aborted`, a broken upstream body is `error` (logged as `upstream body failed`), and a complete answer without usage is `no_usage`.
 9. **Exhaustion**: 502 `upstream_error` (last upstream status/message), 422 `model_unpriced`, or 503 `no_available_credential` with `retry_after`.
+10. **Audit**: every `gateway.request` entry has status 200 (`ok`), 499 (`aborted`) or 502 (`error`, `no_usage`). Requests that end without a response (502, 503, 504 `upstream_timeout`, 499) are audited too, but stay out of the usage ledger and limits. Caller faults (400/404/422 passed through, 429 limit) are not.
 
 ## `/v1/messages` (Anthropic inbound)
 

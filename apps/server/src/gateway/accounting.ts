@@ -18,7 +18,31 @@ export interface UsageRecord {
   stream: boolean;
   status: EventStatus;
   latencyMs: number;
+  /** Why the response broke off, for the audit log. */
+  error?: string;
 }
+
+/** A request that got no response to bill: it is audited, and stays out of the ledger and limits. */
+export interface FailureRecord {
+  keyId: string;
+  model: string;
+  stream: boolean;
+  /** What the client was answered with; 499 when it left first. */
+  statusCode: number;
+  error: string;
+  latencyMs: number;
+  providerId?: string;
+  credentialId?: string;
+  upstreamModel?: string;
+  upstreamStatus?: number;
+}
+
+const AUDIT_STATUS_CODE: Record<EventStatus, number> = {
+  ok: 200,
+  aborted: 499,
+  error: 502,
+  no_usage: 502,
+};
 
 /** Writes the ledger row, bumps the key's buckets and feeds the pool's balancing counters. */
 export class Accounting {
@@ -90,7 +114,7 @@ export class Accounting {
       targetType: "model",
       targetId: r.model,
       status: r.status === "ok" ? "success" : "failure",
-      statusCode: r.status === "ok" ? 200 : 502,
+      statusCode: AUDIT_STATUS_CODE[r.status],
       latencyMs: r.latencyMs,
       details: {
         provider_id: r.providerId,
@@ -101,8 +125,31 @@ export class Accounting {
         cost_usd: cost,
         stream: r.stream,
         status: r.status,
+        error: r.error,
       },
     });
     return cost;
+  }
+
+  recordFailure(r: FailureRecord): void {
+    this.#audit?.record({
+      category: "gateway",
+      action: "gateway.request",
+      actor: r.keyId,
+      targetType: "model",
+      targetId: r.model,
+      status: "failure",
+      statusCode: r.statusCode,
+      latencyMs: r.latencyMs,
+      details: {
+        provider_id: r.providerId,
+        credential_id: r.credentialId,
+        upstream_model: r.upstreamModel,
+        upstream_status: r.upstreamStatus,
+        stream: r.stream,
+        status: r.statusCode === 499 ? "aborted" : "error",
+        error: r.error,
+      },
+    });
   }
 }

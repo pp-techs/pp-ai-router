@@ -119,6 +119,7 @@ export function createPipeline(deps: GatewayDeps): Pipeline {
   ): Promise<Response> {
     const requestedModel = body.model;
     const stream = body.stream === true;
+    const choices = typeof body.n === "number" ? body.n : 1;
 
     if (!isModelAllowed(key, requestedModel)) {
       throw new HttpError(
@@ -174,9 +175,44 @@ export function createPipeline(deps: GatewayDeps): Pipeline {
     // retry, so N retries cannot stack N full timeout windows onto the one connection Cloudflare
     // is holding open.
     const deadline = startedAt + deps.config.UPSTREAM_TIMEOUT_MS;
-    let lastUpstream: { status: number; message: string } | null = null;
+    type Attempt = { target: Target; credentialId?: string };
+    /** The last attempt that failed; `answered` tells an HTTP status apart from a network error. */
+    let lastUpstream: {
+      status: number;
+      message: string;
+      attempt: Attempt;
+      answered: boolean;
+    } | null = null;
     let earliestRetry: number | null = null;
     let sawUnpriced = false;
+    let reached: Attempt | null = null;
+
+    /**
+     * Audits a request that ends without a response, against `attempt` or else the last target it
+     * reached. A client that has already left is a 499 whatever upstream did meanwhile.
+     */
+    const failed = (
+      statusCode: number,
+      error: string,
+      {
+        attempt = reached,
+        upstreamStatus,
+      }: { attempt?: Attempt | null; upstreamStatus?: number } = {},
+    ) => {
+      const left = c.req.raw.signal.aborted;
+      deps.accounting.recordFailure({
+        keyId: key.id,
+        model: requestedModel,
+        stream,
+        statusCode: left ? 499 : statusCode,
+        error: left ? "client_closed_request" : error,
+        upstreamStatus,
+        latencyMs: now() - startedAt,
+        providerId: attempt?.target.provider,
+        upstreamModel: attempt?.target.model,
+        credentialId: attempt?.credentialId,
+      });
+    };
 
     for (const target of targets) {
       const provider = deps.registry.provider(target.provider);
@@ -189,6 +225,7 @@ export function createPipeline(deps: GatewayDeps): Pipeline {
         continue;
       }
 
+      reached = { target };
       const upstreamBody: Record<string, unknown> = { ...body, model: target.model };
       if (stream) upstreamBody.stream_options = { ...body.stream_options, include_usage: true };
 
@@ -210,6 +247,7 @@ export function createPipeline(deps: GatewayDeps): Pipeline {
         const { lease } = acquired;
         const credentialId = lease.credential.id;
         tried.add(credentialId);
+        reached = { target, credentialId };
 
         const send = async (auth: ResolvedAuth): Promise<Response> => {
           const remaining = deadline - now();
@@ -245,21 +283,29 @@ export function createPipeline(deps: GatewayDeps): Pipeline {
           }
         } catch (error) {
           lease.release();
-          if (c.req.raw.signal.aborted)
+          if (c.req.raw.signal.aborted) {
+            failed(499, "client_closed_request");
             throw new HttpError(499, "client_closed_request", "Client closed the request.");
+          }
           // A terminal OAuth failure already retired the credential; anything else is worth a cooldown.
           if (!(error instanceof CredentialUnavailableError && error.terminal))
             lease.fail("server_error");
           // Once the shared deadline is gone, every remaining target/credential would just time out
           // again immediately; stop retrying and return a clean 504 instead of a confusing 502 chain.
           if (now() >= deadline) {
+            failed(504, "upstream_timeout");
             throw new HttpError(
               504,
               "upstream_timeout",
               `Upstream did not respond within ${deps.config.UPSTREAM_TIMEOUT_MS}ms. For long completions, use stream: true.`,
             );
           }
-          lastUpstream = { status: 502, message: (error as Error).message };
+          lastUpstream = {
+            status: 502,
+            message: (error as Error).message,
+            attempt: { target, credentialId },
+            answered: false,
+          };
           deps.log.warn("upstream call failed", {
             provider: target.provider,
             credential: credentialId,
@@ -281,6 +327,8 @@ export function createPipeline(deps: GatewayDeps): Pipeline {
             price,
             lease,
             startedAt,
+            signal: c.req.raw.signal,
+            choices,
           });
         }
         if (failure === null) {
@@ -302,7 +350,12 @@ export function createPipeline(deps: GatewayDeps): Pipeline {
         // once a minute per account) so the pool can park it until the quota resets.
         if (kind === "rate_limited" && !concurrent)
           void deps.quota.get(credentialId, { maxAgeMs: 60_000 });
-        lastUpstream = { status: res.status, message: body.slice(0, MAX_UPSTREAM_ERROR_CHARS) };
+        lastUpstream = {
+          status: res.status,
+          message: body.slice(0, MAX_UPSTREAM_ERROR_CHARS),
+          attempt: { target, credentialId },
+          answered: true,
+        };
         deps.log.warn("upstream failure", {
           provider: target.provider,
           credential: credentialId,
@@ -313,6 +366,8 @@ export function createPipeline(deps: GatewayDeps): Pipeline {
     }
 
     if (lastUpstream) {
+      const { attempt, answered, status } = lastUpstream;
+      failed(502, "upstream_error", { attempt, upstreamStatus: answered ? status : undefined });
       throw new HttpError(502, "upstream_error", "All upstream attempts failed.", {
         upstream_status: lastUpstream.status,
         upstream_message: lastUpstream.message,
@@ -325,6 +380,7 @@ export function createPipeline(deps: GatewayDeps): Pipeline {
         `No price known for "${requestedModel}" and UNPRICED_MODELS=reject.`,
       );
     }
+    failed(503, "no_available_credential");
     const retryIn =
       earliestRetry === null ? null : Math.max(1, Math.ceil((earliestRetry - now()) / 1000));
     throw new HttpError(
@@ -347,10 +403,13 @@ export function createPipeline(deps: GatewayDeps): Pipeline {
     price: ModelPrice | null;
     lease: { release(): void };
     startedAt: number;
+    signal: AbortSignal;
+    choices: number;
   }): Response | Promise<Response> {
     const { res, stream, key, target, requestedModel, credentialId, price, lease, startedAt } = ctx;
+    const clientLeft = () => ctx.signal.aborted;
 
-    const record = (usage: Usage | null, status: EventStatus) => {
+    const record = (usage: Usage | null, status: EventStatus, error?: string) => {
       try {
         const final: EventStatus = status === "ok" && usage === null ? "no_usage" : status;
         deps.accounting.record({
@@ -364,6 +423,7 @@ export function createPipeline(deps: GatewayDeps): Pipeline {
           stream,
           status: final,
           latencyMs: now() - startedAt,
+          error,
         });
       } catch (error) {
         deps.log.error("failed to record usage", { key: key.id, error: (error as Error).message });
@@ -373,10 +433,15 @@ export function createPipeline(deps: GatewayDeps): Pipeline {
     headers.set("x-router-provider", target.provider);
 
     if (stream && res.body) {
-      const tapped = tapStream(res.body, ({ usage, end }) => {
-        lease.release();
-        record(usage, end);
-      });
+      const tapped = tapStream(
+        res.body,
+        ({ usage, end, error }) => {
+          lease.release();
+          if (error) warnBroken(error);
+          record(usage, end, error);
+        },
+        { choices: ctx.choices, clientLeft },
+      );
       headers.set("cache-control", "no-cache");
       headers.set("x-accel-buffering", "no");
       return new Response(tapped, { status: res.status, headers });
@@ -396,10 +461,24 @@ export function createPipeline(deps: GatewayDeps): Pipeline {
       },
       (error: Error) => {
         lease.release();
-        record(null, "error");
+        if (clientLeft()) {
+          record(null, "aborted");
+          throw new HttpError(499, "client_closed_request", "Client closed the request.");
+        }
+        warnBroken(error.message);
+        record(null, "error", error.message);
         throw new HttpError(502, "upstream_error", `Upstream body failed: ${error.message}`);
       },
     );
+
+    function warnBroken(error: string) {
+      deps.log.warn("upstream body failed", {
+        provider: target.provider,
+        credential: credentialId,
+        error,
+        after_ms: now() - startedAt,
+      });
+    }
   }
 
   return { now, log: deps.log, authenticate, run };
