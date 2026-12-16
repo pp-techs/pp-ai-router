@@ -629,7 +629,7 @@ describe("streaming", () => {
   });
 
   /** Upstream sends `sent` and then keeps the connection open; the client reads it and hangs up. */
-  async function hangUpAfter(sent: string[]) {
+  async function hangUpAfter(sent: string[], body: Record<string, unknown> = {}) {
     const up = await upstream(
       () =>
         new Response(
@@ -644,7 +644,7 @@ describe("streaming", () => {
     const h = createHarness();
     await h.addProvider("acme", up.url, ["k1"]);
     const key = await h.newKey();
-    const res = await h.chat(key.secret, { model: "acme/m", stream: true });
+    const res = await h.chat(key.secret, { model: "acme/m", stream: true, ...body });
     const reader = res.body!.getReader();
     const decoder = new TextDecoder();
     for (let text = ""; text.length < sent.join("").length;) {
@@ -666,6 +666,38 @@ describe("streaming", () => {
   it("counts a finished answer with its usage as ok even before [DONE]", async () => {
     const { event } = await hangUpAfter([chunks[0]!, finishChunk, chunks[2]!]);
     expect(event.status).toBe("ok");
+  });
+
+  it("waits for every requested choice to finish", async () => {
+    const choice = (index: number, reason: string | null) =>
+      `data: {"choices":[{"index":${index},"delta":{},"finish_reason":${JSON.stringify(reason)}}],"usage":{"prompt_tokens":5,"completion_tokens":1}}\n\n`;
+    const half = await hangUpAfter([choice(1, null), choice(0, "stop")], { n: 2 });
+    expect(half.event.status).toBe("aborted");
+    const all = await hangUpAfter([choice(0, "stop"), choice(1, "stop")], { n: 2 });
+    expect(all.event.status).toBe("ok");
+  });
+
+  it("calls it an error when upstream breaks while the client still waits, finished or not", async () => {
+    const up = await upstream(
+      () =>
+        new Response(
+          new ReadableStream({
+            start(controller) {
+              controller.enqueue(new TextEncoder().encode(chunks[0]! + finishChunk + chunks[2]!));
+              setTimeout(() => controller.error(new Error("boom")), 100);
+            },
+          }),
+          { headers: { "content-type": "text/event-stream" } },
+        ),
+    );
+    const h = createHarness();
+    await h.addProvider("acme", up.url, ["k1"]);
+    const key = await h.newKey();
+
+    const res = await h.chat(key.secret, { model: "acme/m", stream: true });
+    await expect(res.text()).rejects.toThrow();
+    const [event] = (await h.admin("GET", `/usage?key_id=${key.id}`)).json.data;
+    expect(event.status).toBe("error");
   });
 
   it("still calls it aborted when usage arrived but the answer had not finished", async () => {
@@ -751,6 +783,42 @@ describe("failed requests in the audit log", () => {
     });
     // Nothing was served, so nothing lands in the ledger or counts against a limit.
     expect((await h.admin("GET", `/usage?key_id=${key.id}`)).json.data).toHaveLength(0);
+  });
+
+  it("records 499, not 502, when the client leaves while an upstream error body is read", async () => {
+    const { h, key } = await setup(
+      () => new Response(new ReadableStream({ start() {} }), { status: 500 }),
+    );
+    const controller = new AbortController();
+    const pending = request(h, key.secret, controller.signal);
+    setTimeout(() => controller.abort(), 200);
+    await pending;
+    expect((await gatewayLogs(h))[0]).toMatchObject({
+      status_code: 499,
+      details: { error: "client_closed_request", status: "aborted" },
+    });
+  });
+
+  it("attributes the 502 to the target that answered, not one it could not try", async () => {
+    const bad = await upstream(() => new Response("kaput", { status: 500 }));
+    const h = createHarness();
+    const [cred] = await h.addProvider("first", bad.url, ["k1"]);
+    await h.addProvider("second", bad.url, []);
+    await h.admin("PUT", "/aliases/pair", {
+      targets: [
+        { provider: "first", model: "a" },
+        { provider: "second", model: "b" },
+      ],
+    });
+    const key = await h.newKey();
+
+    expect((await h.chat(key.secret, { model: "pair" })).status).toBe(502);
+    expect((await gatewayLogs(h))[0]!.details).toMatchObject({
+      provider_id: "first",
+      upstream_model: "a",
+      credential_id: cred,
+      upstream_status: 500,
+    });
   });
 
   it("records a 504 when the upstream deadline passes", async () => {

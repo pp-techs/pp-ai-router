@@ -33,27 +33,31 @@ const FINISH_REASON = /"finish_reason"\s*:\s*"/;
  * once: after the last byte (`ok`), when the client cancels (`aborted`) or when upstream errors.
  *
  * Plenty of clients hang up as soon as the answer is complete, before upstream closes the
- * connection, so cancelling or erroring after that point is still `ok`. Complete means `[DONE]`, or
- * both a `finish_reason` and the usage: some upstreams send running usage on every chunk.
+ * connection, so leaving after that point is still `ok`. Complete means `[DONE]`, or the usage plus a
+ * `finish_reason` for each of the `choices` asked for: some upstreams send running usage on every
+ * chunk. An upstream that breaks while the client still waits is an `error` either way.
  */
 export function tapStream(
   body: ReadableStream<Uint8Array>,
   onFinish: (result: { usage: Usage | null; end: StreamEnd; error?: string }) => void,
+  { choices = 1, clientLeft = () => false }: { choices?: number; clientLeft?: () => boolean } = {},
 ): ReadableStream<Uint8Array> {
   const reader = body.getReader();
   const decoder = new TextDecoder();
   let pending = "";
   let usage: Usage | null = null;
   let finished = false;
-  let stopped = false;
+  const stopped = new Set<unknown>();
   let done = false;
 
   const finish = (end: StreamEnd, error?: string) => {
     if (finished) return;
     finished = true;
-    if (done || (stopped && usage !== null)) onFinish({ usage, end: "ok" });
-    else onFinish({ usage, end, error });
+    onFinish({ usage, end, error });
   };
+
+  const hungUp = () =>
+    finish(done || (stopped.size >= choices && usage !== null) ? "ok" : "aborted");
 
   const scan = (text: string) => {
     pending += text;
@@ -64,11 +68,19 @@ export function tapStream(
       if (!line.startsWith("data:")) continue;
       const data = line.slice(5).trim();
       if (data === "[DONE]") done = true;
-      else if (FINISH_REASON.test(data)) stopped = true;
-      if (!data || done || !data.includes('"usage"')) continue;
+      const stops = FINISH_REASON.test(data);
+      if (!stops && !data.includes('"usage"')) continue;
       try {
-        const parsed = parseOpenAiUsage((JSON.parse(data) as { usage?: unknown }).usage);
-        if (parsed) usage = parsed;
+        const chunk = JSON.parse(data) as {
+          usage?: unknown;
+          choices?: { index?: number; finish_reason?: unknown }[];
+        };
+        usage = parseOpenAiUsage(chunk.usage) ?? usage;
+        if (stops) {
+          for (const choice of chunk.choices ?? []) {
+            if (choice.finish_reason) stopped.add(choice.index ?? 0);
+          }
+        }
       } catch {
         // A malformed chunk must never break the passthrough.
       }
@@ -88,12 +100,14 @@ export function tapStream(
         scan(decoder.decode(value, { stream: true }));
         controller.enqueue(value);
       } catch (error) {
-        finish("error", (error as Error).message);
+        // A client that leaves also aborts the upstream fetch, which surfaces here as a read error.
+        if (clientLeft()) hungUp();
+        else finish("error", (error as Error).message);
         controller.error(error);
       }
     },
     cancel(reason) {
-      finish("aborted");
+      hungUp();
       return reader.cancel(reason);
     },
   });
