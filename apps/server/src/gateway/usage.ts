@@ -25,24 +25,34 @@ export function parseOpenAiUsage(raw: unknown): Usage | null {
 
 export type StreamEnd = "ok" | "aborted" | "error";
 
+/** A choice's `finish_reason` that is set. The same text inside model output arrives escaped. */
+const FINISH_REASON = /"finish_reason"\s*:\s*"/;
+
 /**
  * Passes SSE bytes through untouched while watching for the `usage` chunk. `onFinish` fires exactly
  * once: after the last byte (`ok`), when the client cancels (`aborted`) or when upstream errors.
+ *
+ * Plenty of clients hang up as soon as the answer is complete, before upstream closes the
+ * connection, so cancelling or erroring after that point is still `ok`. Complete means `[DONE]`, or
+ * both a `finish_reason` and the usage: some upstreams send running usage on every chunk.
  */
 export function tapStream(
   body: ReadableStream<Uint8Array>,
-  onFinish: (result: { usage: Usage | null; end: StreamEnd }) => void,
+  onFinish: (result: { usage: Usage | null; end: StreamEnd; error?: string }) => void,
 ): ReadableStream<Uint8Array> {
   const reader = body.getReader();
   const decoder = new TextDecoder();
   let pending = "";
   let usage: Usage | null = null;
   let finished = false;
+  let stopped = false;
+  let done = false;
 
-  const finish = (end: StreamEnd) => {
+  const finish = (end: StreamEnd, error?: string) => {
     if (finished) return;
     finished = true;
-    onFinish({ usage, end });
+    if (done || (stopped && usage !== null)) onFinish({ usage, end: "ok" });
+    else onFinish({ usage, end, error });
   };
 
   const scan = (text: string) => {
@@ -53,7 +63,9 @@ export function tapStream(
       pending = pending.slice(nl + 1);
       if (!line.startsWith("data:")) continue;
       const data = line.slice(5).trim();
-      if (!data || data === "[DONE]" || !data.includes('"usage"')) continue;
+      if (data === "[DONE]") done = true;
+      else if (FINISH_REASON.test(data)) stopped = true;
+      if (!data || done || !data.includes('"usage"')) continue;
       try {
         const parsed = parseOpenAiUsage((JSON.parse(data) as { usage?: unknown }).usage);
         if (parsed) usage = parsed;
@@ -66,8 +78,8 @@ export function tapStream(
   return new ReadableStream<Uint8Array>({
     async pull(controller) {
       try {
-        const { done, value } = await reader.read();
-        if (done) {
+        const { done: ended, value } = await reader.read();
+        if (ended) {
           scan(decoder.decode());
           finish("ok");
           controller.close();
@@ -76,7 +88,7 @@ export function tapStream(
         scan(decoder.decode(value, { stream: true }));
         controller.enqueue(value);
       } catch (error) {
-        finish("error");
+        finish("error", (error as Error).message);
         controller.error(error);
       }
     },
