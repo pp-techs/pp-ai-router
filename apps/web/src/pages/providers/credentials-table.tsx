@@ -19,7 +19,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/table";
+} from "@pp-techs/bb-ui/components/table";
 import { credentialHealth, type CredentialHealth } from "@/lib/credential-health";
 import { formatDateTime, formatDuration, formatInt } from "@/lib/format";
 import { formatList } from "@/lib/input";

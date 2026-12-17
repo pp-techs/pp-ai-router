@@ -2,9 +2,9 @@ import { createModal } from "@buiducnhat/better-modal";
 import { useState, type ReactNode } from "react";
 import { FormError } from "@/components/form-error";
 import { ModalDialog } from "@/components/modal-dialog";
-import { Button } from "@/components/ui/button";
-import { DialogFooter } from "@/components/ui/dialog";
-import { Spinner } from "@/components/ui/spinner";
+import { Button } from "@pp-techs/bb-ui/components/button";
+import { DialogFooter } from "@pp-techs/bb-ui/components/dialog";
+import { Spinner } from "@pp-techs/bb-ui/components/spinner";
 
 type Props = {
   title: string;

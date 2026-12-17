@@ -1,4 +1,4 @@
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Alert, AlertDescription } from "@pp-techs/bb-ui/components/alert";
 
 export function FormError({ error }: { error: Error | null | string }) {
   if (!error) return null;

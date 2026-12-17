@@ -6,8 +6,13 @@ import {
   BreadcrumbList,
   BreadcrumbPage,
   BreadcrumbSeparator,
-} from "@/components/ui/breadcrumb";
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+} from "@pp-techs/bb-ui/components/breadcrumb";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from "@pp-techs/bb-ui/components/dialog";
 import {
   Sidebar,
   SidebarContent,
@@ -17,7 +22,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarProvider,
-} from "@/components/ui/sidebar";
+} from "@pp-techs/bb-ui/components/sidebar";
 import { SECTION_META, SETTINGS_SECTIONS, parseSection, type SettingsSection } from "./sections";
 import { AccountSection, AppearanceSection, PricingSection } from "./settings-sections";
 

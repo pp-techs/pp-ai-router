@@ -1,6 +1,6 @@
 import { Link, Outlet, useLocation } from "@tanstack/react-router";
 import { PageHeader } from "@/components/page";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsList, TabsTrigger } from "@pp-techs/bb-ui/components/tabs";
 
 /** Header and tab bar shared by the Models and Aliases pages; the tab follows the URL. */
 export function ModelsLayout() {

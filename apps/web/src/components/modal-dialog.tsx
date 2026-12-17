@@ -5,7 +5,7 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
+} from "@pp-techs/bb-ui/components/dialog";
 
 /** The slice of the `modal` object better-modal injects that the dialog chrome needs. */
 export interface ModalHandle<TResult> {

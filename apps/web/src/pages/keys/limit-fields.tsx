@@ -2,7 +2,7 @@ import { useState } from "react";
 import { METRICS, type LimitMode, type LimitSharing, type Metric } from "@/api/types";
 import { FormField } from "@/components/form-field";
 import { OptionSelect } from "@/components/option-select";
-import { Input } from "@/components/ui/input";
+import { Input } from "@pp-techs/bb-ui/components/input";
 import { METRIC_LABELS, WINDOW_PRESETS, type LimitDraft } from "@/lib/limits";
 
 const CUSTOM = "custom";

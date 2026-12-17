@@ -1,7 +1,7 @@
 import { PlusIcon, Trash2Icon } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { FieldLegend, FieldSet } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { Button } from "@pp-techs/bb-ui/components/button";
+import { FieldLegend, FieldSet } from "@pp-techs/bb-ui/components/field";
+import { Input } from "@pp-techs/bb-ui/components/input";
 import { emptyHeaderRow, type HeaderRow } from "@/lib/headers";
 
 const MAX_ROWS = 20;

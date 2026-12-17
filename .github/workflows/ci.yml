@@ -10,6 +10,7 @@ on:
 
 permissions:
   contents: read
+  packages: read # @pp-techs/bb-ui comes from the GitHub npm registry
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -39,6 +40,8 @@ jobs:
           bun-version: "1.4.2"
 
       - name: Install dependencies
+        env:
+          GITHUB_PACKAGES_TOKEN: ${{ github.token }}
         run: bun install --frozen-lockfile
 
       - name: Check
@@ -68,6 +71,8 @@ jobs:
           bun-version: "1.4.2"
 
       - name: Install dependencies
+        env:
+          GITHUB_PACKAGES_TOKEN: ${{ github.token }}
         run: bun install --frozen-lockfile
 
       - name: Run tests
@@ -96,6 +101,8 @@ jobs:
           bun-version: "1.4.2"
 
       - name: Install dependencies
+        env:
+          GITHUB_PACKAGES_TOKEN: ${{ github.token }}
         run: bun install --frozen-lockfile
 
       - name: Build
@@ -124,6 +131,8 @@ jobs:
           tags: pp-ai-router:ci
           cache-from: type=gha
           cache-to: type=gha,mode=max
+          secrets: |
+            github_packages_token=${{ github.token }}
 
       - name: Smoke test image
         run: scripts/smoke-docker.sh pp-ai-router:ci

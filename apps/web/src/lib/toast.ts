@@ -1,8 +1,7 @@
-import { toast as manager } from "@/components/ui/toast";
+import { toast as sonner } from "sonner";
 
 /** App-wide notifications; module-level so non-React code (the query client) can raise them too. */
 export const toast = {
-  success: (message: string) =>
-    manager.add({ description: message, type: "success", timeout: 4000 }),
-  error: (message: string) => manager.add({ description: message, type: "error", timeout: 8000 }),
+  success: (message: string) => sonner.success(message, { duration: 4000 }),
+  error: (message: string) => sonner.error(message, { duration: 8000 }),
 };

@@ -1,4 +1,4 @@
-import { cn } from "@/lib/utils";
+import { cn } from "@pp-techs/bb-ui/lib/utils";
 
 /** Fan-out mark (docs/brand): input ring and spokes follow the ink tile's text colour, provider dots keep the brand signal colour. */
 export function BrandMark({ className }: { className?: string }) {

@@ -1,6 +1,6 @@
 # web
 
-Admin UI for the router: React 19, TypeScript, Tailwind CSS 4, TanStack Query, TanStack Router (file-based routes in `src/routes`), shadcn/ui (sidebar layout, Recharts charts).
+Admin UI for the router: React 19, TypeScript, Tailwind CSS 4, TanStack Query, TanStack Router (file-based routes in `src/routes`), the PP UI kit `@pp-techs/bb-ui` (shadcn on Base UI: sidebar layout, Recharts charts).
 
 ```bash
 vp run dev:server   # from the repo root: API on :8080 (needs MASTER_KEY and ADMIN_TOKEN)

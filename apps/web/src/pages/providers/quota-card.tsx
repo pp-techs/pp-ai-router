@@ -7,8 +7,8 @@ import { Panel } from "@/components/page";
 import { ProgressBar } from "@/components/progress";
 import { EmptyState, QueryBoundary } from "@/components/query-state";
 import { StatusBadge } from "@/components/status-badge";
-import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
+import { Button } from "@pp-techs/bb-ui/components/button";
+import { Spinner } from "@pp-techs/bb-ui/components/spinner";
 import { formatDateTime, formatDuration } from "@/lib/format";
 import { describeFailure, formatCredits, quotaFraction } from "@/lib/quota";
 

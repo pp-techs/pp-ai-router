@@ -6,10 +6,10 @@ import type { KeyPatch, VirtualKey } from "@/api/types";
 import { FormError } from "@/components/form-error";
 import { FormField } from "@/components/form-field";
 import { ModalDialog } from "@/components/modal-dialog";
-import { Button } from "@/components/ui/button";
-import { DialogFooter } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Spinner } from "@/components/ui/spinner";
+import { Button } from "@pp-techs/bb-ui/components/button";
+import { DialogFooter } from "@pp-techs/bb-ui/components/dialog";
+import { Input } from "@pp-techs/bb-ui/components/input";
+import { Spinner } from "@pp-techs/bb-ui/components/spinner";
 import { GroupSelect } from "./group-select";
 import { formatList, fromDatetimeLocal, parseList, toDatetimeLocal } from "@/lib/input";
 

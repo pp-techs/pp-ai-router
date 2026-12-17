@@ -1,6 +1,10 @@
 import { MonitorIcon, MoonIcon, SunIcon } from "lucide-react";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { setTheme, THEMES, useTheme, type Theme } from "@/theme";
+import { ToggleGroup, ToggleGroupItem } from "@pp-techs/bb-ui/components/toggle-group";
+import { useTheme } from "next-themes";
+
+/** next-themes keeps the choice in localStorage and toggles the `.dark` class on <html>. */
+type Theme = "system" | "light" | "dark";
+const THEMES: Theme[] = ["system", "light", "dark"];
 
 const THEME_META: Record<Theme, { label: string; icon: typeof SunIcon }> = {
   system: { label: "System", icon: MonitorIcon },
@@ -9,14 +13,14 @@ const THEME_META: Record<Theme, { label: string; icon: typeof SunIcon }> = {
 };
 
 export function ThemeToggle({ "aria-labelledby": labelledBy }: { "aria-labelledby"?: string }) {
-  const theme = useTheme();
+  const { theme = "system", setTheme } = useTheme();
   return (
     <ToggleGroup
       variant="outline"
       aria-label={labelledBy ? undefined : "Theme"}
       aria-labelledby={labelledBy}
       value={[theme]}
-      onValueChange={([next]) => next && setTheme(next as Theme)}
+      onValueChange={([next]) => next && setTheme(next)}
     >
       {THEMES.map((t) => {
         const { label, icon: Icon } = THEME_META[t];

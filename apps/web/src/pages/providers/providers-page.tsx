@@ -18,9 +18,9 @@ import { ProviderLogo } from "@/components/provider-logo";
 import { RowActions } from "@/components/row-actions";
 import { EmptyState, QueryBoundary } from "@/components/query-state";
 import { StatusBadge } from "@/components/status-badge";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Badge } from "@pp-techs/bb-ui/components/badge";
+import { Button } from "@pp-techs/bb-ui/components/button";
+import { Input } from "@pp-techs/bb-ui/components/input";
 import {
   Table,
   TableBody,
@@ -28,7 +28,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/table";
+} from "@pp-techs/bb-ui/components/table";
 import { CreateProviderModal } from "./provider-dialogs";
 
 export function ProvidersPage() {

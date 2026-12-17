@@ -4,7 +4,7 @@ import { api } from "@/api/client";
 import { useOpenSettings } from "@/components/settings/settings-link";
 import { qk } from "@/api/queries";
 import { StatusBadge } from "@/components/status-badge";
-import { Button } from "@/components/ui/button";
+import { Button } from "@pp-techs/bb-ui/components/button";
 import { Panel } from "@/components/page";
 import { EmptyState, QueryBoundary } from "@/components/query-state";
 import { formatDateTime, formatInt } from "@/lib/format";

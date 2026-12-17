@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
-import { Field, FieldDescription } from "@/components/ui/field";
-import { Label } from "@/components/ui/label";
+import { Field, FieldDescription } from "@pp-techs/bb-ui/components/field";
+import { Label } from "@pp-techs/bb-ui/components/label";
 
 /** Label wrapping its control (so no ids are needed to associate them), with an optional hint below. */
 export function FormField({

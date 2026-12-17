@@ -1,5 +1,5 @@
-import { Progress } from "@/components/ui/progress";
-import { cn } from "@/lib/utils";
+import { Progress } from "@pp-techs/bb-ui/components/progress";
+import { cn } from "@pp-techs/bb-ui/lib/utils";
 
 /** Horizontal usage meter: turns amber past 80% and red when the limit is reached. */
 export function ProgressBar({ fraction, label }: { fraction: number; label: string }) {

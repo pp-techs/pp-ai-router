@@ -6,8 +6,8 @@ import type { PricingSyncResult } from "@/api/types";
 import { Panel } from "@/components/page";
 import { EmptyState, QueryBoundary } from "@/components/query-state";
 import { StatusBadge } from "@/components/status-badge";
-import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
+import { Button } from "@pp-techs/bb-ui/components/button";
+import { Spinner } from "@pp-techs/bb-ui/components/spinner";
 import {
   Table,
   TableBody,
@@ -15,7 +15,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/table";
+} from "@pp-techs/bb-ui/components/table";
 import { formatDateTime, formatInt } from "@/lib/format";
 import { toast } from "@/lib/toast";
 

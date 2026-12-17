@@ -8,8 +8,8 @@ import type { Price } from "@/api/types";
 import { FormField } from "@/components/form-field";
 import { Panel } from "@/components/page";
 import { EmptyState, ErrorState, LoadingState, QueryBoundary } from "@/components/query-state";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Button } from "@pp-techs/bb-ui/components/button";
+import { Input } from "@pp-techs/bb-ui/components/input";
 import { useDebounced } from "@/lib/use-debounced";
 import { PriceTable } from "./price-table";
 

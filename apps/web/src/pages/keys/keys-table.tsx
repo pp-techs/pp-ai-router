@@ -22,7 +22,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/table";
+} from "@pp-techs/bb-ui/components/table";
 import { formatDateTime } from "@/lib/format";
 import { EditLimitModal } from "./edit-limit-dialog";
 import { formatList } from "@/lib/input";

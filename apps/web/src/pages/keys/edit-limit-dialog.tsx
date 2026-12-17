@@ -6,9 +6,9 @@ import type { Limit, LimitInput } from "@/api/types";
 import { FormError } from "@/components/form-error";
 import { limitTitle } from "@/components/limit-meter";
 import { ModalDialog } from "@/components/modal-dialog";
-import { Button } from "@/components/ui/button";
-import { DialogFooter } from "@/components/ui/dialog";
-import { Spinner } from "@/components/ui/spinner";
+import { Button } from "@pp-techs/bb-ui/components/button";
+import { DialogFooter } from "@pp-techs/bb-ui/components/dialog";
+import { Spinner } from "@pp-techs/bb-ui/components/spinner";
 import { draftFromLimit, validateLimit } from "@/lib/limits";
 import { LimitFields } from "./limit-fields";
 

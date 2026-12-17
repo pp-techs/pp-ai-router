@@ -9,15 +9,15 @@ import { OptionSelect } from "@/components/option-select";
 import { PageHeader, Panel } from "@/components/page";
 import { EmptyState, QueryBoundary } from "@/components/query-state";
 import { StatusBadge, type Tone } from "@/components/status-badge";
-import { Button } from "@/components/ui/button";
+import { Button } from "@pp-techs/bb-ui/components/button";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
+} from "@pp-techs/bb-ui/components/dialog";
+import { Input } from "@pp-techs/bb-ui/components/input";
 import {
   Table,
   TableBody,
@@ -25,7 +25,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/table";
+} from "@pp-techs/bb-ui/components/table";
 import { formatDateTime, formatLatency } from "@/lib/format";
 
 const PAGE_SIZE = 50;

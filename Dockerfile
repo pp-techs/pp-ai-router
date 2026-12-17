@@ -1,19 +1,22 @@
 # syntax=docker/dockerfile:1
 #
 # One image: the Node.js server (API + gateway) serving the built admin UI on the same port.
-#   docker build -t pp-ai-router .
+#   GITHUB_PACKAGES_TOKEN=$(gh auth token) docker build --secret id=github_packages_token,env=GITHUB_PACKAGES_TOKEN -t pp-ai-router .
 #   docker run -p 8080:8080 -v router-data:/data -e MASTER_KEY=... -e ADMIN_TOKEN=... pp-ai-router
 
-# --- manifests: only package.json / lockfile / .node-version, so dependency layers cache across source edits ---
+# --- manifests: only package.json / lockfile / .npmrc / .node-version, so dependency layers cache across source edits ---
 FROM busybox:stable AS manifests
 COPY . /src
-RUN find /src -type f ! -name package.json ! -name bun.lock ! -name '.node-version' -delete
+RUN find /src -type f ! -name package.json ! -name bun.lock ! -name .npmrc ! -name '.node-version' -delete
 
 # --- build: Vite+ toolchain image; builds the admin UI and exports the exact Node.js from .node-version ---
 FROM ghcr.io/voidzero-dev/vite-plus:latest AS build
 WORKDIR /app
 COPY --from=manifests --chown=vp:vp /src ./
-RUN vp install --frozen-lockfile --ignore-scripts
+# @pp-techs/bb-ui comes from the GitHub npm registry: pass a token with read:packages as a build secret
+#   GITHUB_PACKAGES_TOKEN=$(gh auth token) docker build --secret id=github_packages_token,env=GITHUB_PACKAGES_TOKEN -t pp-ai-router .
+RUN --mount=type=secret,id=github_packages_token,env=GITHUB_PACKAGES_TOKEN \
+    vp install --frozen-lockfile --ignore-scripts
 COPY --chown=vp:vp . .
 RUN vp run web#build
 RUN cp "$(vp env which node | head -1)" /tmp/node
@@ -22,7 +25,8 @@ RUN cp "$(vp env which node | head -1)" /tmp/node
 FROM ghcr.io/voidzero-dev/vite-plus:latest AS deps
 WORKDIR /app
 COPY --from=manifests --chown=vp:vp /src ./
-RUN vp install --frozen-lockfile --ignore-scripts --prod --filter server
+RUN --mount=type=secret,id=github_packages_token,env=GITHUB_PACKAGES_TOKEN \
+    vp install --frozen-lockfile --ignore-scripts --prod --filter server
 
 # --- runtime: glibc, no toolchain. Node 24 runs the TypeScript sources directly (type stripping). ---
 FROM debian:bookworm-slim AS runtime

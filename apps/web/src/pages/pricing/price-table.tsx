@@ -8,7 +8,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/table";
+} from "@pp-techs/bb-ui/components/table";
 import { formatPer1m, formatTier } from "@/lib/format";
 
 /** Prices per 1M tokens; `actions` adds a trailing dropdown of actions per row. */

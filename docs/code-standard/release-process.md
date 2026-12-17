@@ -13,7 +13,7 @@ Runs on pushes to and PRs against `main`; jobs are independent and use the pinne
 | Build        | `bunx vp run -r build`                                                          |
 | Docker image | build the `Dockerfile` (gha cache) and run `scripts/smoke-docker.sh` against it |
 
-`scripts/smoke-docker.sh <image>` starts the container with throwaway secrets and requires `/healthz`, the served admin UI, a 401 on `/admin/*` without a token and a 200 with it. Run it locally after `docker build -t pp-ai-router:smoke .`.
+`scripts/smoke-docker.sh <image>` starts the container with throwaway secrets and requires `/healthz`, the served admin UI, a 401 on `/admin/*` without a token and a 200 with it. Run it locally after `docker build --secret id=github_packages_token,env=GITHUB_PACKAGES_TOKEN -t pp-ai-router:smoke .` (with `GITHUB_PACKAGES_TOKEN` exported).
 
 Actions are pinned by commit SHA (Dependabot bumps them weekly, together with bun and Docker dependencies).
 

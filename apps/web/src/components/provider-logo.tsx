@@ -1,5 +1,5 @@
 import { ServerIcon } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn } from "@pp-techs/bb-ui/lib/utils";
 
 // Brand marks from https://thesvg.org (see assets/providers/README.md), one file per provider type.
 const LOGOS = import.meta.glob<string>("../assets/providers/*.svg", {
