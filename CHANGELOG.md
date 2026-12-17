@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 <!-- `bun run version-packages` adds each release's section from its changesets; edit it in the Version Packages PR. -->
 
+## [0.37.3] — 2026-12-17
+
+The admin UI now uses the shared PP UI kit (`@pp-techs/bb-ui`) instead of its own copies of the shadcn components. Look and behaviour stay the same; toasts now come from `sonner` and dark mode from `next-themes` (the saved light, dark or system choice is kept). Installing and building needs a GitHub token with `read:packages` (`GITHUB_PACKAGES_TOKEN`).
+
 ## [0.37.2] — 2026-12-16
 
 Stop reporting finished and abandoned requests as upstream errors. A stream the client hangs up on after the answer is complete (`[DONE]`, or a finish reason with its usage) now counts as `ok`. A client that leaves early is recorded `aborted` with status 499, also on non-stream requests. Requests that got no response (502, 503, 504 and 499) now appear in the audit log, and a broken response body is logged with its cause.
