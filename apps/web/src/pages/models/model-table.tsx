@@ -1,8 +1,8 @@
 import { BadgeDollarSignIcon, NetworkIcon, PencilIcon, PlayIcon, Trash2Icon } from "lucide-react";
 import { RowActions } from "@/components/row-actions";
 import { StatusBadge } from "@/components/status-badge";
-import { Spinner } from "@/components/ui/spinner";
-import { Switch } from "@/components/ui/switch";
+import { Spinner } from "@pp-techs/bb-ui/components/spinner";
+import { Switch } from "@pp-techs/bb-ui/components/switch";
 import {
   Table,
   TableBody,
@@ -10,11 +10,11 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/table";
+} from "@pp-techs/bb-ui/components/table";
 import { formatDateTime, formatLatency, formatPer1m } from "@/lib/format";
 import { formatContextWindow, type ModelRow } from "@/lib/models";
 import type { ModelTest, ProviderModel } from "@/api/types";
-import { cn } from "@/lib/utils";
+import { cn } from "@pp-techs/bb-ui/lib/utils";
 /** "text, image → text": what a model takes in and gives out, when the catalog knows. */
 function modalitySummary(m: ProviderModel): string | null {
   const input = m.input_modalities ?? [];

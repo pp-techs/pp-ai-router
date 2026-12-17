@@ -1,6 +1,6 @@
 import { MoreHorizontalIcon, type LucideIcon } from "lucide-react";
 import { Fragment } from "react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@pp-techs/bb-ui/components/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -12,7 +12,7 @@ import {
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+} from "@pp-techs/bb-ui/components/dropdown-menu";
 
 interface ActionBase {
   label: string;

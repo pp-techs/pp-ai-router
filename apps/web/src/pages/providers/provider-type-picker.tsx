@@ -1,7 +1,11 @@
 import { SearchIcon } from "lucide-react";
 import type { ProviderType } from "@/api/types";
 import { ProviderLogo } from "@/components/provider-logo";
-import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+} from "@pp-techs/bb-ui/components/input-group";
 import { groupProviderTypes, searchProviderTypes } from "@/lib/provider-types";
 
 /** A searchable grid of provider types. Enter picks the first match. */

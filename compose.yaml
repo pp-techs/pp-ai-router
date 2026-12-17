@@ -2,7 +2,9 @@
 # (MASTER_KEY: `openssl rand -base64 32`; keep it, it decrypts every stored upstream secret).
 services:
   router:
-    build: .
+    build:
+      context: .
+      secrets: [github_packages_token]
     image: pp-ai-router
     restart: unless-stopped
     ports:
@@ -12,3 +14,8 @@ services:
       - router-data:/data
 volumes:
   router-data:
+# Build-time only: the admin UI kit (@pp-techs/bb-ui) is read from the GitHub npm registry.
+# Export a token with read:packages first: `export GITHUB_PACKAGES_TOKEN=$(gh auth token)`.
+secrets:
+  github_packages_token:
+    environment: GITHUB_PACKAGES_TOKEN

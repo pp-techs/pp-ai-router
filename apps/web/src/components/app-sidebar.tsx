@@ -16,7 +16,7 @@ import {
 import { auth } from "@/api/http";
 import { BrandMark } from "@/components/brand";
 import { useOpenSettings } from "@/components/settings/settings-link";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback } from "@pp-techs/bb-ui/components/avatar";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -25,7 +25,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+} from "@pp-techs/bb-ui/components/dropdown-menu";
 import {
   Sidebar,
   SidebarContent,
@@ -39,7 +39,7 @@ import {
   SidebarMenuItem,
   SidebarRail,
   useSidebar,
-} from "@/components/ui/sidebar";
+} from "@pp-techs/bb-ui/components/sidebar";
 
 const NAV: {
   to: "/" | "/providers" | "/models" | "/keys" | "/usage" | "/audit";

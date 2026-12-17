@@ -5,7 +5,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from "@pp-techs/bb-ui/components/select";
 
 export interface Option {
   value: string;

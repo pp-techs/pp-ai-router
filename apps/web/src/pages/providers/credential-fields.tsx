@@ -1,7 +1,7 @@
 import { FormField } from "@/components/form-field";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Checkbox } from "@pp-techs/bb-ui/components/checkbox";
+import { Input } from "@pp-techs/bb-ui/components/input";
+import { Label } from "@pp-techs/bb-ui/components/label";
 import type { CredentialDraft } from "@/lib/credential-draft";
 import { HeaderFields } from "./header-fields";
 

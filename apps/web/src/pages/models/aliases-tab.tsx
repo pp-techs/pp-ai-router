@@ -9,8 +9,8 @@ import { Panel } from "@/components/page";
 import { RowActions } from "@/components/row-actions";
 import { EmptyState, QueryBoundary } from "@/components/query-state";
 import { StatusBadge } from "@/components/status-badge";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Button } from "@pp-techs/bb-ui/components/button";
+import { Input } from "@pp-techs/bb-ui/components/input";
 import {
   Table,
   TableBody,
@@ -18,7 +18,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/table";
+} from "@pp-techs/bb-ui/components/table";
 import { AliasModal } from "../alias-dialog";
 
 const matches = (alias: Alias, needle: string) =>

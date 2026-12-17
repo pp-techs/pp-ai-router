@@ -1,9 +1,9 @@
 import { STRATEGIES, type Strategy } from "@/api/types";
 import { FormField } from "@/components/form-field";
 import { OptionSelect } from "@/components/option-select";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Checkbox } from "@pp-techs/bb-ui/components/checkbox";
+import { Input } from "@pp-techs/bb-ui/components/input";
+import { Label } from "@pp-techs/bb-ui/components/label";
 import type { HeaderRow } from "@/lib/headers";
 import { HeaderFields } from "./header-fields";
 

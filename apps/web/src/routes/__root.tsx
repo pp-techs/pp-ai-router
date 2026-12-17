@@ -1,6 +1,6 @@
 import { ModalContainer } from "@buiducnhat/better-modal";
 import { createRootRoute, Outlet } from "@tanstack/react-router";
-import { TooltipProvider } from "@/components/ui/tooltip";
+import { TooltipProvider } from "@pp-techs/bb-ui/components/tooltip";
 
 export const Route = createRootRoute({
   component: () => (

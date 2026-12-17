@@ -3,9 +3,9 @@ import { TriangleAlertIcon } from "lucide-react";
 import type { CreatedKey } from "@/api/types";
 import { CopyButton } from "@/components/copy-button";
 import { ModalDialog } from "@/components/modal-dialog";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
-import { DialogFooter } from "@/components/ui/dialog";
+import { Alert, AlertDescription } from "@pp-techs/bb-ui/components/alert";
+import { Button } from "@pp-techs/bb-ui/components/button";
+import { DialogFooter } from "@pp-techs/bb-ui/components/dialog";
 
 type Props = { created: CreatedKey; rotated?: boolean };
 

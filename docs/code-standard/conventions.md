@@ -24,7 +24,7 @@ Everything goes through the `vp` CLI; see `AGENTS.md`. `vp install`, `vp check` 
 
 ## Web patterns
 
-- React 19 + TypeScript, Tailwind 4, Base UI / shadcn components in `components/ui/`, `lucide-react` icons, `@buiducnhat/better-modal` for dialogs.
+- React 19 + TypeScript, Tailwind 4, components from the PP UI kit `@pp-techs/bb-ui` (one import per component, e.g. `@pp-techs/bb-ui/components/button`; no local copies, a missing variant is a change to the kit), `next-themes` for dark mode, `sonner` toasts, `lucide-react` icons, `@buiducnhat/better-modal` for dialogs.
 - Server state through TanStack Query: keys live in `qk` (`api/queries.ts`, hierarchical); mutations use `useAction` (invalidate keys, toast outcome, `inline` when a dialog shows the error).
 - API access only via `api/client.ts` over `api/http.ts`; the admin token stays in `sessionStorage`; a 401 returns to login and clears the query cache.
 - Logic that can be tested without React goes in `lib/` with a colocated `*.test.ts`.

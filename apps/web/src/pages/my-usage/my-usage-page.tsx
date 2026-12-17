@@ -7,7 +7,7 @@ import { OptionSelect } from "@/components/option-select";
 import { PageHeader } from "@/components/page";
 import { QueryBoundary } from "@/components/query-state";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { Button } from "@/components/ui/button";
+import { Button } from "@pp-techs/bb-ui/components/button";
 import { RANGE_KEYS, RANGES, type RangeKey } from "@/lib/timeline";
 import { BreakdownChart } from "@/pages/usage/breakdown-chart";
 import { UsageLedgerCard } from "@/pages/usage/ledger-card";

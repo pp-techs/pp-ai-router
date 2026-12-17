@@ -9,9 +9,9 @@ import {
   BreadcrumbList,
   BreadcrumbPage,
   BreadcrumbSeparator,
-} from "@/components/ui/breadcrumb";
-import { Separator } from "@/components/ui/separator";
-import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
+} from "@pp-techs/bb-ui/components/breadcrumb";
+import { Separator } from "@pp-techs/bb-ui/components/separator";
+import { SidebarInset, SidebarProvider, SidebarTrigger } from "@pp-techs/bb-ui/components/sidebar";
 import { Link } from "@tanstack/react-router";
 
 /** Header breadcrumb: every matched route that declares a `crumb` (statically or from its loader). */

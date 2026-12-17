@@ -6,8 +6,8 @@ import type { Price } from "@/api/types";
 import { ConfirmModal } from "@/components/confirm-modal";
 import { Panel } from "@/components/page";
 import { EmptyState, QueryBoundary } from "@/components/query-state";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Badge } from "@pp-techs/bb-ui/components/badge";
+import { Button } from "@pp-techs/bb-ui/components/button";
 import { PriceTable } from "./price-table";
 
 export function OverridesCard({

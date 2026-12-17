@@ -4,8 +4,8 @@ import { OverrideModal } from "@/pages/pricing/override-dialog";
 import { OverridesCard } from "@/pages/pricing/overrides-card";
 import { PriceSearchCard } from "@/pages/pricing/search-card";
 import { PricingSyncCard } from "@/pages/pricing/sync-card";
-import { Button } from "@/components/ui/button";
-import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Button } from "@pp-techs/bb-ui/components/button";
+import { Field, FieldDescription, FieldGroup, FieldLabel } from "@pp-techs/bb-ui/components/field";
 import { ThemeToggle } from "@/components/theme-toggle";
 
 export function PricingSection() {

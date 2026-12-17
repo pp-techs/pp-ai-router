@@ -3,10 +3,10 @@ import { useState } from "react";
 import { api } from "@/api/client";
 import { qk } from "@/api/queries";
 import type { VirtualKey } from "@/api/types";
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Button } from "@pp-techs/bb-ui/components/button";
+import { Checkbox } from "@pp-techs/bb-ui/components/checkbox";
+import { Input } from "@pp-techs/bb-ui/components/input";
+import { Label } from "@pp-techs/bb-ui/components/label";
 
 /**
  * Checklist of API keys with search. A key that is already in another group says so: ticking it

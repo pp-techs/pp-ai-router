@@ -1,6 +1,6 @@
 import { CheckIcon, CopyIcon } from "lucide-react";
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@pp-techs/bb-ui/components/button";
 import { toast } from "@/lib/toast";
 
 export function CopyButton({ text, label = "Copy" }: { text: string; label?: string }) {

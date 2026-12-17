@@ -10,10 +10,10 @@ import { ModalDialog } from "@/components/modal-dialog";
 import { ModelInput } from "@/components/model-input";
 import { OptionSelect } from "@/components/option-select";
 import { StatusBadge } from "@/components/status-badge";
-import { Button } from "@/components/ui/button";
-import { DialogFooter } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Spinner } from "@/components/ui/spinner";
+import { Button } from "@pp-techs/bb-ui/components/button";
+import { DialogFooter } from "@pp-techs/bb-ui/components/dialog";
+import { Input } from "@pp-techs/bb-ui/components/input";
+import { Spinner } from "@pp-techs/bb-ui/components/spinner";
 
 type AliasModalProps = {
   alias: Alias | null;

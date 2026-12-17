@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
-import { Badge } from "@/components/ui/badge";
-import { cn } from "@/lib/utils";
+import { Badge } from "@pp-techs/bb-ui/components/badge";
+import { cn } from "@pp-techs/bb-ui/lib/utils";
 
 export type Tone = "neutral" | "ok" | "warn" | "danger" | "accent";
 

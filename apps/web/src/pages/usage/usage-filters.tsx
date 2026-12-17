@@ -4,13 +4,13 @@ import type { Provider, UsageQuery, UsageStatus, VirtualKey } from "@/api/types"
 import { FormField } from "@/components/form-field";
 import { OptionSelect } from "@/components/option-select";
 import { Panel } from "@/components/page";
-import { Button } from "@/components/ui/button";
+import { Button } from "@pp-techs/bb-ui/components/button";
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupButton,
   InputGroupInput,
-} from "@/components/ui/input-group";
+} from "@pp-techs/bb-ui/components/input-group";
 import { useUsageSource } from "./usage-source";
 
 const STATUS_OPTIONS = [

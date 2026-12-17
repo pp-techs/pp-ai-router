@@ -6,7 +6,7 @@ import type { LedgerEvent, UsageQuery, UsageStatus, VirtualKey } from "@/api/typ
 import { Panel } from "@/components/page";
 import { EmptyState, QueryBoundary } from "@/components/query-state";
 import { StatusBadge, type Tone } from "@/components/status-badge";
-import { Button } from "@/components/ui/button";
+import { Button } from "@pp-techs/bb-ui/components/button";
 import {
   Table,
   TableBody,
@@ -14,7 +14,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/table";
+} from "@pp-techs/bb-ui/components/table";
 import { formatDateTime, formatInt, formatLatency, formatUsd } from "@/lib/format";
 import { RANGES, type RangeKey } from "@/lib/timeline";
 import { useUsageSource } from "./usage-source";

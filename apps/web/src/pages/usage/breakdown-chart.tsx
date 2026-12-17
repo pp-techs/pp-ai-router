@@ -11,8 +11,8 @@ import {
   ChartTooltip,
   ChartTooltipContent,
   type ChartConfig,
-} from "@/components/ui/chart";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+} from "@pp-techs/bb-ui/components/chart";
+import { ToggleGroup, ToggleGroupItem } from "@pp-techs/bb-ui/components/toggle-group";
 import { type BreakdownMetric, metricOf, OTHER, stackBuckets, topGroups } from "@/lib/breakdown";
 import { formatDateTime, formatInt, formatUsd } from "@/lib/format";
 import { RANGES, type RangeKey } from "@/lib/timeline";

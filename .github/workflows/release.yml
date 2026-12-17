@@ -74,6 +74,7 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
+      packages: read
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -87,6 +88,8 @@ jobs:
           no-cache: true
 
       - name: Install dependencies
+        env:
+          GITHUB_PACKAGES_TOKEN: ${{ github.token }}
         run: bun install --frozen-lockfile
 
       # The PR is created with GITHUB_TOKEN, so CI does not run on it; `verify`
@@ -107,6 +110,7 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: read
+      packages: read
     env:
       VERSION: ${{ needs.plan.outputs.version }}
     steps:
@@ -138,6 +142,8 @@ jobs:
           done
 
       - name: Install dependencies
+        env:
+          GITHUB_PACKAGES_TOKEN: ${{ github.token }}
         run: bun install --frozen-lockfile
 
       - name: Check (format, lint, typecheck)
@@ -170,6 +176,8 @@ jobs:
           load: true
           push: false
           tags: pp-ai-router:release
+          secrets: |
+            github_packages_token=${{ github.token }}
           labels: |
             org.opencontainers.image.title=pp-ai-router
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}

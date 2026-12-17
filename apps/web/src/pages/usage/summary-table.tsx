@@ -8,7 +8,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/table";
+} from "@pp-techs/bb-ui/components/table";
 import { formatInt, formatLatency, formatUsd } from "@/lib/format";
 import { cacheHitRate, errorRate, formatPercent, totalsOf } from "@/lib/insights";
 

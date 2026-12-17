@@ -6,11 +6,17 @@ import { auth, keyAuth } from "@/api/http";
 import { BrandMark } from "@/components/brand";
 import { FormError } from "@/components/form-error";
 import { FormField } from "@/components/form-field";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Spinner } from "@/components/ui/spinner";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { Button } from "@pp-techs/bb-ui/components/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@pp-techs/bb-ui/components/card";
+import { Input } from "@pp-techs/bb-ui/components/input";
+import { Spinner } from "@pp-techs/bb-ui/components/spinner";
+import { ToggleGroup, ToggleGroupItem } from "@pp-techs/bb-ui/components/toggle-group";
 
 const MODES = {
   admin: {
