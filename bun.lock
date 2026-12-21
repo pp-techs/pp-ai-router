@@ -29,7 +29,7 @@
       "version": "0.37.3",
       "dependencies": {
         "@buiducnhat/better-modal": "^1.0.0",
-        "@pp-techs/bb-ui": "^0.2.1",
+        "@pp-techs/bb-ui": "^0.3.0",
         "@tanstack/react-query": "^5.108.7",
         "@tanstack/react-router": "^1.171.0",
         "ky": "^2.3.0",
@@ -307,7 +307,7 @@
 
     "@polka/url": ["@polka/url@1.0.0-next.29", "", {}, "sha512-wwQAWhWSuHaag8c4q/KN/vCoeOJYshAIvMQwD4GpSb3OiZklFfvAgmj0VCBBImRpuF/aFgIRzllXlVX93Jevww=="],
 
-    "@pp-techs/bb-ui": ["@pp-techs/bb-ui@0.2.1", "https://npm.pkg.github.com/download/@pp-techs/bb-ui/0.2.1/4ac00605e3dca69e6066cf0c95c153a727f1c4da", { "dependencies": { "@base-ui/react": "^1.9.0", "@fontsource-variable/geist": "^5.3.1", "@fontsource-variable/geist-mono": "^5.3.1", "@fontsource-variable/source-serif-4": "^5.2.0", "class-variance-authority": "^0.7.1", "cmdk": "^1.1.1", "cn": "^0.5.2", "embla-carousel-react": "^8.6.0", "input-otp": "^1.5.0", "lucide-react": "^1.90.0", "next-themes": "^0.4.6", "react-day-picker": "^10.0.2", "react-resizable-panels": "^4.27.4", "recharts": "3.8.0", "shadcn": "^4.24.1", "sonner": "^2.0.8", "tw-animate-css": "^1.4.0" }, "peerDependencies": { "react": "^19", "react-dom": "^19", "tailwindcss": "^4" } }, "sha512-/jPZPlFg3ob1tM051J2uShD0kz3I3fShMxJT9S4FhQSxBD7PiED67nosZSFUDvkC6W77vVBHnD2YQTqyOzi9MQ=="],
+    "@pp-techs/bb-ui": ["@pp-techs/bb-ui@0.3.0", "https://npm.pkg.github.com/download/@pp-techs/bb-ui/0.3.0/2c192d37eeb25472bcca9eb7277d0ce68f59ddaa", { "dependencies": { "@base-ui/react": "^1.9.0", "@fontsource-variable/geist": "^5.3.1", "@fontsource-variable/geist-mono": "^5.3.1", "@fontsource-variable/source-serif-4": "^5.2.0", "class-variance-authority": "^0.7.1", "cmdk": "^1.1.1", "cn": "^0.5.2", "embla-carousel-react": "^8.6.0", "input-otp": "^1.5.0", "lucide-react": "^1.90.0", "next-themes": "^0.4.6", "react-day-picker": "^10.0.2", "react-resizable-panels": "^4.27.4", "shadcn": "^4.24.1", "sonner": "^2.0.8", "tw-animate-css": "^1.4.0" }, "peerDependencies": { "react": "^19", "react-dom": "^19", "recharts": "^3", "tailwindcss": "^4" } }, "sha512-i6ySh+qo8yNTp/OraEQNIwQzV6+82SOBAIa6BmgGKTtz3SX2ALzz4BEvJ+0xLdyynlx411QicflTKHbog6owIA=="],
 
     "@quansync/fs": ["@quansync/fs@1.1.0", "", { "dependencies": { "quansync": "^1.0.0" } }, "sha512-qAPG/t3HqML1TlN7sY/pTbEjzFVAKsMjNNMGheyDosro+kT4iw2KCUoHcVdmliwWjorm4elZbgNQyU2eD97eDg=="],
 
