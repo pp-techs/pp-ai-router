@@ -16,6 +16,7 @@ import {
 import { auth } from "@/api/http";
 import { BrandMark } from "@/components/brand";
 import { useOpenSettings } from "@/components/settings/settings-link";
+import { AppShellSidebar } from "@pp-techs/bb-ui/components/app-shell";
 import { Avatar, AvatarFallback } from "@pp-techs/bb-ui/components/avatar";
 import {
   DropdownMenu,
@@ -27,7 +28,6 @@ import {
   DropdownMenuTrigger,
 } from "@pp-techs/bb-ui/components/dropdown-menu";
 import {
-  Sidebar,
   SidebarContent,
   SidebarFooter,
   SidebarGroup,
@@ -161,7 +161,7 @@ function NavUser() {
 
 export function AppSidebar() {
   return (
-    <Sidebar variant="inset" collapsible="icon">
+    <AppShellSidebar>
       <SidebarHeader>
         <SidebarMenu>
           <SidebarMenuItem>
@@ -169,7 +169,7 @@ export function AppSidebar() {
               <BrandMark />
               <div className="grid flex-1 text-left text-sm leading-tight">
                 <span className="truncate font-heading font-medium">AI Router</span>
-                <span className="truncate text-xs">Admin console</span>
+                <span className="truncate text-xs text-muted-foreground">Admin console</span>
               </div>
             </SidebarMenuButton>
           </SidebarMenuItem>
@@ -183,6 +183,6 @@ export function AppSidebar() {
         <NavUser />
       </SidebarFooter>
       <SidebarRail />
-    </Sidebar>
+    </AppShellSidebar>
   );
 }

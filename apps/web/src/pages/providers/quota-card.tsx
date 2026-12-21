@@ -52,7 +52,7 @@ function AccountRow({ row }: { row: AccountQuota }) {
         )}
       </div>
       {row.status === "unavailable" || !quota ? (
-        <p className="text-xs text-amber-700 dark:text-amber-400">{describeFailure(row.failure)}</p>
+        <p className="text-xs text-warning">{describeFailure(row.failure)}</p>
       ) : (
         <>
           {quota.windows.map((w) => (
