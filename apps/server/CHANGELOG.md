@@ -1,5 +1,11 @@
 # server
 
+## 0.37.4
+
+### Patch Changes
+
+- f6b0fb0: Sync subscription providers with opencodex, oh-my-pi and pi: a Claude subscription account whose 5-hour window is not running (`is_active: false` in its usage) is no longer parked on a stale 5-hour percentage, the Codex user agent now ends with pi's `pi-ai` client token, and GPT-6.2 Sol is listed with its 500k context window.
+
 ## 0.37.3
 
 No changes in this release.
