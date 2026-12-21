@@ -978,6 +978,40 @@ describe("parseUsage", () => {
     const { limits: _limits, ...noLimits } = noSession;
     expect(parseUsage(noLimits)).toMatchObject({ complete: false });
   });
+
+  it("publishes no 5-hour window when the session row is flagged inactive", () => {
+    // The stale percentage must not park the account (opencodex a24b8fb96); the weekly gate still does.
+    const body = {
+      five_hour: { utilization: 12, resets_at: null },
+      seven_day: { utilization: 53, resets_at: null },
+      limits: [
+        { kind: "session", percent: 42, is_active: false, resets_at: null },
+        { kind: "weekly_all", percent: 53, is_active: true, resets_at: null },
+      ],
+    };
+    const quota = parseUsage(body);
+    expect(quota!.windows.map((w) => w.label)).toEqual(["Weekly"]);
+    expect(quota).toMatchObject({ complete: true, exhausted: false });
+
+    // Spent session numbers do not exhaust the account while inactive...
+    const spent = parseUsage({
+      ...body,
+      five_hour: { utilization: 100, resets_at: null },
+      limits: [{ kind: "session", percent: 100, is_active: false }, body.limits[1]],
+    });
+    expect(spent).toMatchObject({ exhausted: false });
+    // ...an active one still publishes, and an inactive weekly_all still gates.
+    expect(
+      parseUsage({ ...body, limits: [{ kind: "session", percent: 42, is_active: true }] })!.windows,
+    ).toHaveLength(2);
+    expect(
+      parseUsage({
+        ...body,
+        seven_day: { utilization: 100, resets_at: null },
+        limits: [body.limits[0], { kind: "weekly_all", percent: 100, is_active: false }],
+      }),
+    ).toMatchObject({ exhausted: true });
+  });
 });
 
 describe("account identity", () => {

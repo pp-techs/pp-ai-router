@@ -5,7 +5,7 @@
 /**
  * Every protocol constant of the ChatGPT sign-in and the Codex backend lives here. The OAuth client id
  * is the public identifier of the Codex CLI (not a user secret). The values are pi's at
- * a8dce15a0 (pi-ai 1.10.0), so a bump there is a bump here.
+ * 8c9aa787a (pi-ai 1.10.0), so a bump there is a bump here.
  */
 export const CLIENT_ID = "app_EMoamEEZ73f0CkXaXp7hrann";
 export const AUTHORIZE_URL = "https://auth.openai.com/oauth/authorize";
@@ -40,7 +40,7 @@ export const JWT_PROFILE_CLAIM = "https://api.openai.com/profile";
 export const ORIGINATOR = "pi";
 export const PI_VERSION = "1.10.0";
 const RUNTIME = process.versions.bun ? `bun/${process.versions.bun}` : `node/${process.version}`;
-export const USER_AGENT = `pi/${PI_VERSION} (${process.platform}; ${RUNTIME}; ${process.arch})`;
+export const USER_AGENT = `pi/${PI_VERSION} (${process.platform}; ${RUNTIME}; ${process.arch}) pi-ai`;
 
 /** `POST {base}/responses` for a base ending in `/codex`, `{base}/codex/responses` otherwise (pi `resolveCodexUrl`). */
 export function resolveResponsesUrl(baseUrl: string): string {

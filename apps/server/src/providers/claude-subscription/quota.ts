@@ -115,11 +115,30 @@ function sharedExhaustion(shared: QuotaWindow[]): Pick<Quota, "exhausted" | "res
   };
 }
 
+/** The `limits[]` row of a kind (`session`, `weekly_all`), if the payload lists one. */
+function limitRow(limits: unknown[], kind: string): Record<string, unknown> | null {
+  return (
+    limits
+      .map(asRecord)
+      .find((l) => typeof l?.kind === "string" && l.kind.trim().toLowerCase() === kind) ?? null
+  );
+}
+
+/**
+ * The `session` row says the 5-hour window is not running (`is_active: false`): Pro, Max and Team
+ * accounts keep reporting the stale percentage there, and the legacy `five_hour` field may repeat it.
+ * Only the session row is read this way; an inactive `weekly_all` still gates (opencodex `a24b8fb96`).
+ */
+function sessionDeclaredInactive(limits: unknown[]): boolean {
+  return limitRow(limits, "session")?.is_active === false;
+}
+
 /**
  * Shared windows the payload positively declares inactive: the legacy field is present and `null`, and
  * `limits[]` carries no row of that kind. While an account has no running 5-hour window Anthropic
  * answers `five_hour: null` with no `session` row, so that window cannot be what blocks the account.
- * A missing field, or a payload without `limits[]`, still proves nothing (oh-my-pi `5bdac7ef23`).
+ * A `session` row flagged `is_active: false` declares the same. A missing field, or a payload without
+ * `limits[]`, still proves nothing (oh-my-pi `5bdac7ef23`).
  */
 function inactiveSharedWindows(usage: Record<string, unknown>): Set<string> {
   const limits = usage.limits;
@@ -127,6 +146,7 @@ function inactiveSharedWindows(usage: Record<string, unknown>): Set<string> {
   return new Set(
     SHARED_GATE_LABELS.filter((label) => {
       const { field, kind } = SHARED_GATES[label];
+      if (kind === "session" && sessionDeclaredInactive(limits)) return true;
       return (
         Object.hasOwn(usage, field) &&
         usage[field] === null &&
@@ -150,14 +170,14 @@ export function parseUsage(body: unknown): Quota | null {
 
   /** An account-wide window that older payloads carry only as a `limits` entry (`session`, `weekly_all`). */
   const limitBucket = (kind: string) => {
-    const entry = limits
-      .map(asRecord)
-      .find((l) => typeof l?.kind === "string" && l.kind.trim().toLowerCase() === kind);
+    const entry = limitRow(limits, kind);
     return entry ? { utilization: entry.percent, resets_at: entry.resets_at } : undefined;
   };
 
   const shared = [
-    bucketWindow("5h", usage.five_hour) ?? bucketWindow("5h", limitBucket("session")),
+    sessionDeclaredInactive(limits)
+      ? null
+      : (bucketWindow("5h", usage.five_hour) ?? bucketWindow("5h", limitBucket("session"))),
     bucketWindow("Weekly", usage.seven_day) ?? bucketWindow("Weekly", limitBucket("weekly_all")),
   ].filter((w): w is QuotaWindow => w !== null);
 
