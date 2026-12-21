@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 <!-- `bun run version-packages` adds each release's section from its changesets; edit it in the Version Packages PR. -->
 
+## [0.37.4] — 2026-12-21
+
+The admin console uses the kit's shared app shell, page header and status colours, so it matches Cloud Console, PP Base and PP Finance.
+
+Sync subscription providers with opencodex, oh-my-pi and pi: a Claude subscription account whose 5-hour window is not running (`is_active: false` in its usage) is no longer parked on a stale 5-hour percentage, the Codex user agent now ends with pi's `pi-ai` client token, and GPT-6.2 Sol is listed with its 500k context window.
+
 ## [0.37.3] — 2026-12-17
 
 The admin UI now uses the shared PP UI kit (`@pp-techs/bb-ui`) instead of its own copies of the shadcn components. Look and behaviour stay the same; toasts now come from `sonner` and dark mode from `next-themes` (the saved light, dark or system choice is kept). Installing and building needs a GitHub token with `read:packages` (`GITHUB_PACKAGES_TOKEN`).

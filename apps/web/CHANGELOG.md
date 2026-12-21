@@ -1,5 +1,11 @@
 # web
 
+## 0.37.4
+
+### Patch Changes
+
+- 2f0c557: The admin console uses the kit's shared app shell, page header and status colours, so it matches Cloud Console, PP Base and PP Finance.
+
 ## 0.37.3
 
 ### Patch Changes
