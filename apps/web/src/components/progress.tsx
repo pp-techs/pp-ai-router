@@ -12,7 +12,7 @@ export function ProgressBar({ fraction, label }: { fraction: number; label: stri
         "[&_[data-slot=progress-track]]:h-2",
         fraction >= 1
           ? "[&_[data-slot=progress-indicator]]:bg-destructive"
-          : fraction >= 0.8 && "[&_[data-slot=progress-indicator]]:bg-amber-500",
+          : fraction >= 0.8 && "[&_[data-slot=progress-indicator]]:bg-warning",
       )}
     />
   );

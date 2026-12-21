@@ -10,8 +10,12 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@pp-techs/bb-ui/components/breadcrumb";
-import { Separator } from "@pp-techs/bb-ui/components/separator";
-import { SidebarInset, SidebarProvider, SidebarTrigger } from "@pp-techs/bb-ui/components/sidebar";
+import {
+  AppShell,
+  AppShellContent,
+  AppShellHeader,
+  AppShellMain,
+} from "@pp-techs/bb-ui/components/app-shell";
 import { Link } from "@tanstack/react-router";
 
 /** Header breadcrumb: every matched route that declares a `crumb` (statically or from its loader). */
@@ -48,36 +52,26 @@ function Crumbs() {
   );
 }
 
-/** Authenticated shell, after shadcn's `sidebar-08`: inset sidebar, header with trigger and breadcrumb. */
+/** Authenticated shell: the kit's app shell, with the route breadcrumb in the top bar. */
 export function AppLayout() {
   const { settings } = useSearch({ from: "/_app" });
   const navigate = useNavigate();
 
   return (
-    <SidebarProvider className="h-svh overflow-hidden">
+    <AppShell>
       <AppSidebar />
-      <SidebarInset className="min-h-0 min-w-0 overflow-hidden">
-        <header className="flex h-14 shrink-0 items-center gap-2">
-          <div className="flex items-center gap-2 px-4">
-            <SidebarTrigger className="-ml-1" />
-            <Separator
-              orientation="vertical"
-              className="mr-2 data-vertical:h-4 data-vertical:self-auto"
-            />
-            <Crumbs />
-          </div>
-        </header>
+      <AppShellMain>
+        <AppShellHeader>
+          <Crumbs />
+        </AppShellHeader>
         {/* The only scroll container: the header and sidebar stay put. */}
-        <div
-          id="main-scroll"
-          data-scroll-restoration-id="main-scroll"
-          className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto px-4 pb-6 md:px-6"
-        >
-          <div className="mx-auto w-full max-w-7xl min-w-0">
+        <AppShellContent id="main-scroll" data-scroll-restoration-id="main-scroll">
+          {/* Pages space their own sections with margins, so they get a plain block. */}
+          <div className="min-w-0">
             <Outlet />
           </div>
-        </div>
-      </SidebarInset>
+        </AppShellContent>
+      </AppShellMain>
       <SettingsDialog
         section={settings}
         onSectionChange={(next) =>
@@ -87,6 +81,6 @@ export function AppLayout() {
           void navigate({ to: ".", search: (prev) => ({ ...prev, settings: undefined }) })
         }
       />
-    </SidebarProvider>
+    </AppShell>
   );
 }
