@@ -14,6 +14,7 @@ import {
   supportsExplicitThinkingDisable,
   usesAdaptiveThinking,
   usesBetweenToolsFloor,
+  usesLowEffortFloor,
 } from "./model-contract.ts";
 
 type Json = Record<string, unknown>;
@@ -327,10 +328,10 @@ interface ThinkingPlan {
 }
 
 /**
- * The wire field that turns thinking off for `model`: Sonnet 5.5+ only has `between_tools`, Sonnet
+ * The wire field that turns thinking off for `model`: Sonnet 5.5 only has `between_tools`, Sonnet
  * 5 - 5.4 and Haiku 5.5+ take `disabled`. Other models think only when asked, so `reasoning_effort:
- * "none"` sends nothing there; an explicit `disabled` is still forwarded unless the model (Opus 5.5,
- * Fable) refuses every off switch.
+ * "none"` sends nothing there; an explicit `disabled` is still forwarded unless the model (Opus 5.5+,
+ * Sonnet 5.6+, Fable) refuses every off switch.
  */
 function thinkingOff(model: string, explicitDisable: boolean): Json | undefined {
   if (usesBetweenToolsFloor(model)) return { type: "between_tools" };
@@ -347,10 +348,22 @@ function planThinking(body: Json, model: string, requestedMax: number | undefine
   const maxTokens = requestedMax ?? DEFAULT_MAX_TOKENS;
   const explicit = isRecord(body.thinking) ? body.thinking : undefined;
   const type = explicit?.type;
-  if (type === "between_tools") return { thinking: { type }, maxTokens };
+  const betweenTools = type === "between_tools";
+  if (betweenTools && !hasNoThinkingOffSwitch(model)) return { thinking: { type }, maxTokens };
 
   const effortIn = typeof body.reasoning_effort === "string" ? body.reasoning_effort : undefined;
-  if (type === "disabled" || (type !== "enabled" && type !== "adaptive" && effortIn === "none")) {
+  if (
+    type === "disabled" ||
+    betweenTools ||
+    (type !== "enabled" && type !== "adaptive" && effortIn === "none")
+  ) {
+    if (usesLowEffortFloor(model)) {
+      return {
+        thinking: { type: "adaptive" },
+        effort: "low",
+        maxTokens: requestedMax ?? EFFORT_BUDGET.low! + ANSWER_HEADROOM,
+      };
+    }
     // Models differ in how thinking is switched off; the field may have to change or disappear.
     const off = thinkingOff(model, type === "disabled");
     return off ? { thinking: off, maxTokens } : { maxTokens };

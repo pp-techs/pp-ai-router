@@ -70,13 +70,13 @@ export const rejectsSamplingParameters = (modelId: string) =>
   meets(modelId, SAMPLING_REJECTED_FROM);
 
 /**
- * Sonnet 5.5 and later: `thinking.type` accepts only `adaptive` and `between_tools`. An explicit
- * `disabled` 400s, so `between_tools` is the lowest setting a request can ask for (accepted at
- * low..high effort, rejected at xhigh/max).
+ * Sonnet 5.5 only: `thinking.type` accepts `adaptive` and `between_tools`. An explicit `disabled`
+ * 400s, so `between_tools` is the lowest setting a request can ask for (accepted at low..high
+ * effort, rejected at xhigh/max). Sonnet 5.6 rejects it again, see `hasNoThinkingOffSwitch`.
  */
 export function usesBetweenToolsFloor(modelId: string): boolean {
   const parsed = claudeFamilyVersion(modelId);
-  return parsed?.family === "sonnet" && atLeast(parsed, [5, 5]);
+  return parsed?.family === "sonnet" && parsed.major === 5 && parsed.minor === 5;
 }
 
 /**
@@ -94,14 +94,24 @@ export function supportsExplicitThinkingDisable(modelId: string): boolean {
 }
 
 /**
- * Families that reject both `thinking: disabled` and `thinking: between_tools` (live 2026-09-29):
- * Opus 5.5 and every Fable or Mythos. They think by default; a request cannot switch it off.
- * (oh-my-pi 18.18.6 treats Fable/Mythos as one always-thinking generation.)
+ * Families that reject both `thinking: disabled` and `thinking: between_tools`: Opus 5.5 and every
+ * Fable or Mythos (live 2026-09-29), Opus 5.6 and Sonnet 5.6 (their migration guides). They think by
+ * default; a request cannot switch it off, only lower the effort. Later versions are assumed to
+ * follow. (oh-my-pi 18.18.6 treats Fable/Mythos as one always-thinking generation.)
  */
 export function hasNoThinkingOffSwitch(modelId: string): boolean {
   const parsed = claudeFamilyVersion(modelId);
   if (parsed?.family === "fable" || parsed?.family === "mythos") return true;
-  return parsed?.family === "opus" && parsed.major === 5 && parsed.minor === 5;
+  if (parsed?.family === "sonnet") return atLeast(parsed, [5, 6]);
+  return parsed?.family === "opus" && atLeast(parsed, [5, 5]);
+}
+
+/**
+ * Sonnet 5.6 and later: "thinking off" becomes `low` effort, the closest it has to the `disabled` /
+ * `between_tools` of earlier Sonnets. Left out, it would think at its default, `medium`.
+ */
+export function usesLowEffortFloor(modelId: string): boolean {
+  return claudeFamilyVersion(modelId)?.family === "sonnet" && hasNoThinkingOffSwitch(modelId);
 }
 
 /** 4.5/4.6 families accept `temperature` or `top_p` alone but 400 when both are sent. */
@@ -112,13 +122,13 @@ export function rejectsCombinedSampling(modelId: string): boolean {
 }
 
 /**
- * Forced `tool_choice` (`any` / `tool`) 400s on Opus 5.5, Fable 5.1+, Mythos 5+ and Sonnet 5.5+.
+ * Forced `tool_choice` (`any` / `tool`) 400s on Opus 5.5+, Fable 5.1+, Mythos 5+ and Sonnet 5.5+.
  * oh-my-pi 18.18.6 disables forced tool choice for every Fable/Mythos (`supports-forced-tool-choice
  * #false`); Mythos follows that in full, Fable keeps the measured 5.1 floor.
  */
 export function rejectsForcedToolChoice(modelId: string): boolean {
   const parsed = claudeFamilyVersion(modelId);
-  if (parsed?.family === "opus") return parsed.major === 5 && parsed.minor === 5;
+  if (parsed?.family === "opus") return atLeast(parsed, [5, 5]);
   if (parsed?.family === "mythos") return true;
   if (parsed?.family === "fable") return atLeast(parsed, [5, 1]);
   return parsed?.family === "sonnet" && atLeast(parsed, [5, 5]);
