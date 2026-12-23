@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 <!-- `bun run version-packages` adds each release's section from its changesets; edit it in the Version Packages PR. -->
 
+## [0.38.1] — 2026-12-23
+
+Requests that turn thinking off no longer fail with a 400 on Claude Sonnet 5.6 and Opus 5.6, which refuse both `disabled` and `between_tools`: Sonnet 5.6 gets `low` effort instead, Opus 5.6 its default. A forced `tool_choice` on Opus 5.6 is now sent as `auto`, as on Opus 5.5.
+
 ## [0.38.0] — 2026-12-23
 
 Audit entries of gateway requests now explain failures: every failed upstream attempt with its status, upstream's error message, request id and latency, network errors with their cause (timeout, DNS, connection refused), when a provider without a usable credential comes back, and a summary of the request (message and tool counts, size, parameter names). Requests rejected with 400, 404 or 422 are now audited too. The Audit page shows this in the event dialog. Prompts and answers are not stored, and credentials in error messages are masked.
