@@ -26,6 +26,7 @@ import {
   TableHeader,
   TableRow,
 } from "@pp-techs/bb-ui/components/table";
+import { type AuditAttempt, describeAttempt, readAuditDetails } from "@/lib/audit-details";
 import { formatDateTime, formatLatency } from "@/lib/format";
 
 const PAGE_SIZE = 50;
@@ -127,6 +128,38 @@ function AuditRow({
   );
 }
 
+function AttemptItem({ attempt }: { attempt: AuditAttempt }) {
+  const facts = [
+    attempt.credential_id && `credential ${attempt.credential_id}`,
+    attempt.request_id && `request id ${attempt.request_id}`,
+    attempt.retry_at && `available again ${formatDateTime(attempt.retry_at)}`,
+  ].filter(Boolean);
+  return (
+    <li className="space-y-1.5 rounded-2xl bg-muted/50 p-3 text-xs">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="font-mono font-medium break-all">
+          {attempt.provider}/{attempt.model}
+        </span>
+        <StatusBadge tone="danger">
+          {describeAttempt(attempt.failure)}
+          {attempt.status !== undefined && ` (${attempt.status})`}
+        </StatusBadge>
+        {attempt.latency_ms !== undefined && (
+          <span className="text-muted-foreground tabular-nums">
+            {formatLatency(attempt.latency_ms)}
+          </span>
+        )}
+      </div>
+      {attempt.error && (
+        <p className="max-h-40 overflow-auto font-mono break-all whitespace-pre-wrap">
+          {attempt.error}
+        </p>
+      )}
+      {facts.length > 0 && <p className="break-all text-muted-foreground">{facts.join(" · ")}</p>}
+    </li>
+  );
+}
+
 export function AuditLogsPage() {
   const [draft, setDraft] = useState<Draft>({
     category: "",
@@ -164,14 +197,7 @@ export function AuditLogsPage() {
   const hasFilter = Object.keys(filter).length > 0;
   const rows = logsQuery.data ?? [];
 
-  let parsedDetails: unknown = null;
-  if (selectedLog?.details) {
-    try {
-      parsedDetails = JSON.parse(selectedLog.details);
-    } catch {
-      parsedDetails = selectedLog.details;
-    }
-  }
+  const details = readAuditDetails(selectedLog?.details ?? null);
 
   return (
     <>
@@ -359,13 +385,35 @@ export function AuditLogsPage() {
                 </span>
               </div>
             </div>
-            {parsedDetails !== null && parsedDetails !== undefined && (
+            {details.message && (
+              <div className="text-xs">
+                <span className="font-medium text-muted-foreground">Reason:</span>{" "}
+                <span className="break-words whitespace-pre-wrap">{details.message}</span>
+              </div>
+            )}
+            {details.request && (
+              <div className="text-xs">
+                <span className="font-medium text-muted-foreground">Request:</span>{" "}
+                <span className="break-words">{details.request}</span>
+              </div>
+            )}
+            {details.attempts.length > 0 && (
+              <div>
+                <span className="text-xs font-medium text-muted-foreground">
+                  Failed upstream attempts:
+                </span>
+                <ol className="mt-1 max-h-72 space-y-2 overflow-auto">
+                  {details.attempts.map((attempt, index) => (
+                    <AttemptItem key={index} attempt={attempt} />
+                  ))}
+                </ol>
+              </div>
+            )}
+            {details.rest !== null && (
               <div>
                 <span className="text-xs font-medium text-muted-foreground">Payload Details:</span>
                 <pre className="mt-1 max-h-60 overflow-auto rounded-2xl bg-muted/50 p-2 font-mono text-xs break-all whitespace-pre-wrap">
-                  {typeof parsedDetails === "string"
-                    ? parsedDetails
-                    : JSON.stringify(parsedDetails, null, 2)}
+                  {details.rest}
                 </pre>
               </div>
             )}

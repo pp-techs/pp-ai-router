@@ -26,6 +26,14 @@ import type { Registry, Target } from "../registry.ts";
 import { mergeHeaders } from "../upstream-headers.ts";
 import type { Db } from "../db/database.ts";
 import type { Accounting, EventStatus } from "./accounting.ts";
+import {
+  type AttemptTrace,
+  describeError,
+  errorExcerpt,
+  type RequestSummary,
+  summarizeRequest,
+  upstreamRequestId,
+} from "./trace.ts";
 import { parseOpenAiUsage, tapStream } from "./usage.ts";
 import type { Logger } from "../logger.ts";
 import type { QuotaService } from "../quota/service.ts";
@@ -98,6 +106,8 @@ export interface Pipeline {
   /** Resolves the virtual key from `Authorization: Bearer` / `x-api-key`; throws 401. */
   authenticate(c: Context, at: number): VirtualKey;
   run(c: Context, key: VirtualKey, body: ChatBody, startedAt: number): Promise<Response>;
+  /** Audits a body refused before `run` because it is malformed; `raw` is whatever the client sent. */
+  refused(c: Context, key: VirtualKey, raw: unknown, error: HttpError, startedAt: number): void;
 }
 
 export function createPipeline(deps: GatewayDeps): Pipeline {
@@ -159,16 +169,6 @@ export function createPipeline(deps: GatewayDeps): Pipeline {
     }
 
     const targets = deps.registry.resolve(requestedModel);
-    if (targets.length === 0) {
-      throw new HttpError(
-        404,
-        "model_not_found",
-        deps.registry.isDisabled(requestedModel)
-          ? `Model "${requestedModel}" is disabled.`
-          : `No provider route for model "${requestedModel}".`,
-      );
-    }
-
     const sessionId = c.req.header("x-session-id") ?? body.prompt_cache_key;
     const stickyKey = sessionId ?? body.user;
     // One client-facing request keeps a single upstream deadline across every target/credential
@@ -186,6 +186,8 @@ export function createPipeline(deps: GatewayDeps): Pipeline {
     let earliestRetry: number | null = null;
     let sawUnpriced = false;
     let reached: Attempt | null = null;
+    const attempts: AttemptTrace[] = [];
+    const summary = summarizeRequest(body, c.req.header("content-length"));
 
     /**
      * Audits a request that ends without a response, against `attempt` or else the last target it
@@ -211,8 +213,20 @@ export function createPipeline(deps: GatewayDeps): Pipeline {
         providerId: attempt?.target.provider,
         upstreamModel: attempt?.target.model,
         credentialId: attempt?.credentialId,
+        trace: { attempts: attempts.length > 0 ? attempts : undefined, request: summary },
       });
     };
+
+    if (targets.length === 0) {
+      failed(404, "model_not_found");
+      throw new HttpError(
+        404,
+        "model_not_found",
+        deps.registry.isDisabled(requestedModel)
+          ? `Model "${requestedModel}" is disabled.`
+          : `No provider route for model "${requestedModel}".`,
+      );
+    }
 
     for (const target of targets) {
       const provider = deps.registry.provider(target.provider);
@@ -242,14 +256,38 @@ export function createPipeline(deps: GatewayDeps): Pipeline {
           if (acquired.error === "no_credential" && acquired.retryAt !== null) {
             earliestRetry = Math.min(earliestRetry ?? Infinity, acquired.retryAt);
           }
+          // After a failed attempt this only means there is no other credential to turn to.
+          if (tried.size === 0) {
+            attempts.push({
+              provider: target.provider,
+              model: target.model,
+              failure: acquired.error,
+              retry_at: ("retryAt" in acquired && acquired.retryAt) || undefined,
+            });
+          }
           break;
         }
         const { lease } = acquired;
         const credentialId = lease.credential.id;
         tried.add(credentialId);
         reached = { target, credentialId };
+        const headers = mergeHeaders(provider.headers, lease.credential.headers);
+        // Whatever upstream may echo back in an error; custom headers can carry keys too.
+        const secrets = Object.values(headers ?? {});
+        const attemptedAt = now();
+        const trace = (
+          outcome: Pick<AttemptTrace, "status" | "failure" | "error" | "request_id">,
+        ) =>
+          attempts.push({
+            provider: target.provider,
+            model: target.model,
+            credential_id: credentialId,
+            ...outcome,
+            latency_ms: now() - attemptedAt,
+          });
 
         const send = async (auth: ResolvedAuth): Promise<Response> => {
+          secrets.push(auth.token);
           const remaining = deadline - now();
           if (remaining <= 0) throw new Error("upstream timeout");
           const timeout = new AbortController();
@@ -259,7 +297,7 @@ export function createPipeline(deps: GatewayDeps): Pipeline {
               baseUrl: provider.baseUrl,
               token: auth.token,
               meta: auth.meta,
-              headers: mergeHeaders(provider.headers, lease.credential.headers),
+              headers,
               body: upstreamBody,
               stream,
               sessionId,
@@ -290,6 +328,14 @@ export function createPipeline(deps: GatewayDeps): Pipeline {
           // A terminal OAuth failure already retired the credential; anything else is worth a cooldown.
           if (!(error instanceof CredentialUnavailableError && error.terminal))
             lease.fail("server_error");
+          const reason = errorExcerpt(describeError(error), secrets);
+          trace({
+            failure:
+              error instanceof CredentialUnavailableError
+                ? "credential_unavailable"
+                : "no_response",
+            error: reason,
+          });
           // Once the shared deadline is gone, every remaining target/credential would just time out
           // again immediately; stop retrying and return a clean 504 instead of a confusing 502 chain.
           if (now() >= deadline) {
@@ -309,12 +355,13 @@ export function createPipeline(deps: GatewayDeps): Pipeline {
           deps.log.warn("upstream call failed", {
             provider: target.provider,
             credential: credentialId,
-            error: (error as Error).message,
+            error: reason,
           });
           continue;
         }
 
         const failure = res.ok ? null : classify(res.status);
+        const requestId = upstreamRequestId(res);
         if (res.ok) {
           lease.ok();
           return respond({
@@ -329,12 +376,31 @@ export function createPipeline(deps: GatewayDeps): Pipeline {
             startedAt,
             signal: c.req.raw.signal,
             choices,
+            attempts,
+            summary,
+            secrets,
           });
         }
         if (failure === null) {
           // 400/404/422...: the request itself is wrong; retrying elsewhere will not help.
+          const text = await res.text().catch(() => "");
           lease.release();
-          return new Response(res.body, { status: res.status, headers: passHeaders(res) });
+          const reason = errorExcerpt(text, secrets);
+          trace({
+            status: res.status,
+            failure: "request_rejected",
+            error: reason,
+            request_id: requestId,
+          });
+          failed(res.status, "upstream_rejected", { upstreamStatus: res.status });
+          deps.log.warn("upstream rejected request", {
+            provider: target.provider,
+            credential: credentialId,
+            status: res.status,
+            error: reason,
+            request_id: requestId,
+          });
+          return new Response(text || null, { status: res.status, headers: passHeaders(res) });
         }
 
         const body = await res.text().catch(() => "");
@@ -350,6 +416,8 @@ export function createPipeline(deps: GatewayDeps): Pipeline {
         // once a minute per account) so the pool can park it until the quota resets.
         if (kind === "rate_limited" && !concurrent)
           void deps.quota.get(credentialId, { maxAgeMs: 60_000 });
+        const reason = errorExcerpt(body, secrets);
+        trace({ status: res.status, failure: kind, error: reason, request_id: requestId });
         lastUpstream = {
           status: res.status,
           message: body.slice(0, MAX_UPSTREAM_ERROR_CHARS),
@@ -361,6 +429,8 @@ export function createPipeline(deps: GatewayDeps): Pipeline {
           credential: credentialId,
           status: res.status,
           failure: kind,
+          error: reason,
+          request_id: requestId,
         });
       }
     }
@@ -374,6 +444,7 @@ export function createPipeline(deps: GatewayDeps): Pipeline {
       });
     }
     if (sawUnpriced) {
+      failed(422, "model_unpriced");
       throw new HttpError(
         422,
         "model_unpriced",
@@ -405,6 +476,9 @@ export function createPipeline(deps: GatewayDeps): Pipeline {
     startedAt: number;
     signal: AbortSignal;
     choices: number;
+    attempts: AttemptTrace[];
+    summary: RequestSummary | undefined;
+    secrets: readonly string[];
   }): Response | Promise<Response> {
     const { res, stream, key, target, requestedModel, credentialId, price, lease, startedAt } = ctx;
     const clientLeft = () => ctx.signal.aborted;
@@ -423,7 +497,13 @@ export function createPipeline(deps: GatewayDeps): Pipeline {
           stream,
           status: final,
           latencyMs: now() - startedAt,
-          error,
+          error: error === undefined ? undefined : errorExcerpt(error, ctx.secrets),
+          trace: {
+            // Failures the request survived by moving on to another credential or target.
+            attempts: ctx.attempts.length > 0 ? ctx.attempts : undefined,
+            request: final === "ok" ? undefined : ctx.summary,
+            upstream_request_id: upstreamRequestId(res),
+          },
         });
       } catch (error) {
         deps.log.error("failed to record usage", { key: key.id, error: (error as Error).message });
@@ -465,8 +545,9 @@ export function createPipeline(deps: GatewayDeps): Pipeline {
           record(null, "aborted");
           throw new HttpError(499, "client_closed_request", "Client closed the request.");
         }
-        warnBroken(error.message);
-        record(null, "error", error.message);
+        const reason = describeError(error);
+        warnBroken(reason);
+        record(null, "error", reason);
         throw new HttpError(502, "upstream_error", `Upstream body failed: ${error.message}`);
       },
     );
@@ -475,13 +556,35 @@ export function createPipeline(deps: GatewayDeps): Pipeline {
       deps.log.warn("upstream body failed", {
         provider: target.provider,
         credential: credentialId,
-        error,
+        error: errorExcerpt(error, ctx.secrets),
         after_ms: now() - startedAt,
       });
     }
   }
 
-  return { now, log: deps.log, authenticate, run };
+  function refused(
+    c: Context,
+    key: VirtualKey,
+    raw: unknown,
+    error: HttpError,
+    startedAt: number,
+  ): void {
+    const { model, stream } = (raw ?? {}) as { model?: unknown; stream?: unknown };
+    deps.accounting.recordFailure({
+      keyId: key.id,
+      model: typeof model === "string" && model ? model.slice(0, 200) : null,
+      stream: stream === true,
+      statusCode: error.status,
+      error: error.code,
+      latencyMs: now() - startedAt,
+      trace: {
+        message: errorExcerpt(error.message),
+        request: summarizeRequest(raw, c.req.header("content-length")),
+      },
+    });
+  }
+
+  return { now, log: deps.log, authenticate, run, refused };
 }
 
 /** `POST /v1/chat/completions`: auth -> parse -> shared pipeline. */
@@ -489,9 +592,12 @@ export function createChatHandler(pipeline: Pipeline) {
   return async function chat(c: Context): Promise<Response> {
     const startedAt = pipeline.now();
     const key = pipeline.authenticate(c, startedAt);
-    const parsed = requestSchema.safeParse(await c.req.json().catch(() => null));
+    const raw: unknown = await c.req.json().catch(() => null);
+    const parsed = requestSchema.safeParse(raw);
     if (!parsed.success) {
-      throw new HttpError(400, "invalid_request", z.prettifyError(parsed.error));
+      const error = new HttpError(400, "invalid_request", z.prettifyError(parsed.error));
+      pipeline.refused(c, key, raw, error, startedAt);
+      throw error;
     }
     return pipeline.run(c, key, parsed.data, startedAt);
   };

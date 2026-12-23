@@ -4,6 +4,7 @@ import type { CredentialPool } from "../pool/pool.ts";
 import { computeCost } from "../pricing/cost.ts";
 import type { ModelPrice, Usage } from "../pricing/types.ts";
 import type { AuditLogStore } from "../audit/store.ts";
+import type { RequestTrace } from "./trace.ts";
 
 export type EventStatus = "ok" | "aborted" | "error" | "no_usage";
 
@@ -20,12 +21,15 @@ export interface UsageRecord {
   latencyMs: number;
   /** Why the response broke off, for the audit log. */
   error?: string;
+  /** Diagnostics for the audit log. */
+  trace?: RequestTrace;
 }
 
 /** A request that got no response to bill: it is audited, and stays out of the ledger and limits. */
 export interface FailureRecord {
   keyId: string;
-  model: string;
+  /** Null when the body named none. */
+  model: string | null;
   stream: boolean;
   /** What the client was answered with; 499 when it left first. */
   statusCode: number;
@@ -35,6 +39,8 @@ export interface FailureRecord {
   credentialId?: string;
   upstreamModel?: string;
   upstreamStatus?: number;
+  /** Diagnostics for the audit log. */
+  trace?: RequestTrace;
 }
 
 const AUDIT_STATUS_CODE: Record<EventStatus, number> = {
@@ -126,6 +132,7 @@ export class Accounting {
         stream: r.stream,
         status: r.status,
         error: r.error,
+        ...r.trace,
       },
     });
     return cost;
@@ -149,6 +156,7 @@ export class Accounting {
         stream: r.stream,
         status: r.statusCode === 499 ? "aborted" : "error",
         error: r.error,
+        ...r.trace,
       },
     });
   }

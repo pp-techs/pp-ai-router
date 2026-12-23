@@ -521,15 +521,31 @@ async function upstreamError(res: Response): Promise<Response> {
   return envelope(res.status, message, headers);
 }
 
+/** Validates and translates the body; `onInvalid` sees the 400 before it is thrown. */
+function readRequest(
+  raw: unknown,
+  onInvalid: (error: HttpError) => void,
+): { model: string; request: ReturnType<typeof toChatRequest> } {
+  try {
+    const parsed = requestSchema.safeParse(raw);
+    if (!parsed.success) throw invalid(z.prettifyError(parsed.error));
+    return { model: parsed.data.model, request: toChatRequest(parsed.data) };
+  } catch (error) {
+    if (error instanceof HttpError) onInvalid(error);
+    throw error;
+  }
+}
+
 /** `POST /v1/messages`: auth -> Anthropic request -> shared pipeline -> Anthropic response. */
 export function createMessagesHandler(pipeline: Pipeline) {
   return async function messages(c: Context): Promise<Response> {
     try {
       const startedAt = pipeline.now();
       const key = pipeline.authenticate(c, startedAt);
-      const parsed = requestSchema.safeParse(await c.req.json().catch(() => null));
-      if (!parsed.success) throw invalid(z.prettifyError(parsed.error));
-      const request = toChatRequest(parsed.data);
+      const raw: unknown = await c.req.json().catch(() => null);
+      const { model, request } = readRequest(raw, (error) =>
+        pipeline.refused(c, key, raw, error, startedAt),
+      );
 
       const res = await pipeline.run(c, key, request, startedAt);
       if (!res.ok) return await upstreamError(res);
@@ -543,7 +559,7 @@ export function createMessagesHandler(pipeline: Pipeline) {
         headers.set("content-type", "text/event-stream");
         headers.set("cache-control", "no-cache");
         headers.set("x-accel-buffering", "no");
-        return new Response(ReadableStream.from(anthropicEvents(res.body, parsed.data.model)), {
+        return new Response(ReadableStream.from(anthropicEvents(res.body, model)), {
           headers,
         });
       }
@@ -553,7 +569,7 @@ export function createMessagesHandler(pipeline: Pipeline) {
       } catch {
         throw new HttpError(502, "upstream_error", "Upstream returned an invalid response.");
       }
-      return Response.json(toMessage(completion, parsed.data.model), { headers });
+      return Response.json(toMessage(completion, model), { headers });
     } catch (error) {
       return errorResponse(error, pipeline);
     }
