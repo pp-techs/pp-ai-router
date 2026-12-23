@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 <!-- `bun run version-packages` adds each release's section from its changesets; edit it in the Version Packages PR. -->
 
+## [0.38.0] — 2026-12-23
+
+Audit entries of gateway requests now explain failures: every failed upstream attempt with its status, upstream's error message, request id and latency, network errors with their cause (timeout, DNS, connection refused), when a provider without a usable credential comes back, and a summary of the request (message and tool counts, size, parameter names). Requests rejected with 400, 404 or 422 are now audited too. The Audit page shows this in the event dialog. Prompts and answers are not stored, and credentials in error messages are masked.
+
 ## [0.37.4] — 2026-12-21
 
 The admin console uses the kit's shared app shell, page header and status colours, so it matches Cloud Console, PP Base and PP Finance.
