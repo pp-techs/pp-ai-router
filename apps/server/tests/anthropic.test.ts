@@ -466,8 +466,11 @@ describe("anthropic adapter: request mapping", () => {
     expect(up.calls[2]!.body.tool_choice).toEqual({ type: "auto" });
     expect(up.calls[2]!.body.tools.map((t: { name: string }) => t.name)).toEqual(["get_weather"]);
     for (const model of ["claude/claude-opus-5-6", "claude/claude-sonnet-5-6"]) {
-      await chat(h, key, { model, tools: [weatherTool, other], tool_choice: forced });
-      const sent = up.calls.at(-1)!.body;
+      const before = up.calls.length;
+      const res = await chat(h, key, { model, tools: [weatherTool, other], tool_choice: forced });
+      expect(res.status).toBe(200);
+      expect(up.calls).toHaveLength(before + 1);
+      const sent = up.calls[before]!.body;
       expect(sent.tool_choice).toEqual({ type: "auto" });
       expect(sent.tools.map((t: { name: string }) => t.name)).toEqual(["get_weather"]);
     }
@@ -662,7 +665,7 @@ describe("anthropic adapter: request mapping", () => {
       ];
       for (const extra of switches) {
         const sonnet = await run("claude/claude-sonnet-5-6", extra);
-        expect(sonnet.thinking).toEqual({ type: "adaptive" });
+        expect(sonnet).not.toHaveProperty("thinking");
         expect(sonnet.output_config).toEqual({ effort: "low" });
 
         const opus = await run("claude/claude-opus-5-6", extra);

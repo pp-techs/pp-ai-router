@@ -322,7 +322,7 @@ function toToolChoice(body: Json, model: string): { choice?: Json; only?: string
 
 interface ThinkingPlan {
   thinking?: Json;
-  /** `output_config.effort`, adaptive-thinking models only. */
+  /** `output_config.effort`, adaptive-thinking models only; may come without `thinking`. */
   effort?: string;
   maxTokens: number;
 }
@@ -357,9 +357,9 @@ function planThinking(body: Json, model: string, requestedMax: number | undefine
     betweenTools ||
     (type !== "enabled" && type !== "adaptive" && effortIn === "none")
   ) {
+    // No `thinking` field: the caller asked for none, and it would mark the request as a thinking one.
     if (usesLowEffortFloor(model)) {
       return {
-        thinking: { type: "adaptive" },
         effort: "low",
         maxTokens: requestedMax ?? EFFORT_BUDGET.low! + ANSWER_HEADROOM,
       };
@@ -500,10 +500,8 @@ export function toAnthropicRequest(body: Json, stream: boolean): Json {
     out.tools = tools;
     if (choice) out.tool_choice = choice;
   }
-  if (plan.thinking && !dropThinking) {
-    out.thinking = plan.thinking;
-    if (plan.effort) out.output_config = { effort: plan.effort };
-  }
+  if (plan.thinking && !dropThinking) out.thinking = plan.thinking;
+  if (plan.effort) out.output_config = { effort: plan.effort };
   const format = outputFormat(body.response_format);
   if (format) out.output_config = { ...(out.output_config as Json | undefined), format };
 
