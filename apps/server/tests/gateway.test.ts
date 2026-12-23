@@ -837,6 +837,121 @@ describe("failed requests in the audit log", () => {
     });
   });
 
+  it("keeps what each attempt answered, without the prompt or the credential", async () => {
+    const h = createHarness();
+    const up = await upstream((call, n) =>
+      n === 1
+        ? Response.json(
+            { error: { message: `Quota spent for ${call.secret}, resets at 5pm` } },
+            { status: 429, headers: { "request-id": "req_123" } },
+          )
+        : completion(),
+    );
+    const ids = await h.addProvider("acme", up.url, ["secret-key-one", "secret-key-two"]);
+    const key = await h.newKey();
+
+    // The other credential serves it, and the first one's refusal is still on record.
+    expect((await h.chat(key.secret, { model: "acme/m" })).status).toBe(200);
+    const [log] = await gatewayLogs(h);
+    expect(log.status).toBe("success");
+    expect(log.details.request).toBeUndefined();
+    expect(log.details.attempts).toHaveLength(1);
+    expect(log.details.attempts[0]).toMatchObject({
+      provider: "acme",
+      model: "m",
+      credential_id: expect.toBeOneOf(ids),
+      status: 429,
+      failure: "rate_limited",
+      request_id: "req_123",
+    });
+    expect(log.details.attempts[0].error).toContain("resets at 5pm");
+    expect(JSON.stringify(log)).not.toContain("secret-key");
+  });
+
+  it("summarizes the request and says when a provider's credential comes back", async () => {
+    const { h, key } = await setup(() => new Response("kaput", { status: 500 }));
+    const body = {
+      model: "acme/m",
+      messages: [{ role: "user", content: "the private prompt" }],
+      tools: [{ type: "function", function: { name: "private_tool" } }],
+      max_tokens: 64,
+      temperature: 0.5,
+    };
+    await h.chat(key.secret, body, { "content-length": "321" });
+    await h.chat(key.secret, body);
+
+    const [unavailable, failed] = await gatewayLogs(h);
+    expect(failed.details.attempts).toMatchObject([{ status: 500, error: "kaput" }]);
+    expect(failed.details.request).toEqual({
+      bytes: 321,
+      messages: 1,
+      tools: 1,
+      max_tokens: 64,
+      params: ["max_tokens", "temperature"],
+    });
+    expect(unavailable.details.attempts).toEqual([
+      {
+        provider: "acme",
+        model: "m",
+        failure: "no_credential",
+        retry_at: h.clock.now + 5000,
+      },
+    ]);
+    expect(JSON.stringify([unavailable, failed])).not.toContain("private");
+  });
+
+  it("names the cause of a connection that failed", async () => {
+    const { h, up, key } = await setup(() => completion());
+    await up.close();
+    expect((await h.chat(key.secret, { model: "acme/m" })).status).toBe(502);
+    const [attempt] = (await gatewayLogs(h))[0]!.details.attempts;
+    expect(attempt).toMatchObject({ failure: "no_response" });
+    expect(attempt.error).toContain("ECONNREFUSED");
+  });
+
+  it("records requests refused with 400, 404 or 422, by upstream or by the router", async () => {
+    const { h, key } = await setup(() =>
+      Response.json({ error: { message: "bad param" } }, { status: 422 }),
+    );
+    const rejected = await h.chat(key.secret, { model: "acme/m" });
+    expect(rejected.status).toBe(422);
+    expect((await readJson(rejected)).error.message).toBe("bad param");
+    expect((await h.chat(key.secret, { model: "nowhere/m" })).status).toBe(404);
+    expect((await h.chat(key.secret, { model: "acme/m", messages: [] })).status).toBe(400);
+    const messages = await h.services.app.request("/v1/messages", {
+      method: "POST",
+      headers: { "x-api-key": key.secret, "content-type": "application/json" },
+      body: JSON.stringify({
+        model: "acme/m",
+        max_tokens: 5,
+        messages: [{ role: "robot", content: "hi" }],
+      }),
+    });
+    expect(messages.status).toBe(400);
+
+    const [anthropic, invalid, unknown, upstreamRejected] = await gatewayLogs(h);
+    expect(upstreamRejected).toMatchObject({
+      status: "failure",
+      status_code: 422,
+      details: {
+        error: "upstream_rejected",
+        upstream_status: 422,
+        attempts: [{ failure: "request_rejected", status: 422 }],
+      },
+    });
+    expect(upstreamRejected.details.attempts[0].error).toContain("bad param");
+    expect(unknown).toMatchObject({ status_code: 404, details: { error: "model_not_found" } });
+    for (const log of [invalid, anthropic]) {
+      expect(log).toMatchObject({
+        target_id: "acme/m",
+        status_code: 400,
+        details: { error: "invalid_request", message: expect.any(String) },
+      });
+    }
+    // Refused requests cost nothing and count against no limit.
+    expect((await h.admin("GET", `/usage?key_id=${key.id}`)).json.data).toHaveLength(0);
+  });
+
   it("records a client that left before upstream answered", async () => {
     const { h, key } = await setup(() => new Promise<Response>(() => {}));
     const controller = new AbortController();

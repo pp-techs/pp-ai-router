@@ -1,3 +1,4 @@
+import { describeError } from "./trace.ts";
 import type { Usage } from "../pricing/types.ts";
 
 const num = (v: unknown): number => (typeof v === "number" && Number.isFinite(v) && v > 0 ? v : 0);
@@ -102,7 +103,7 @@ export function tapStream(
       } catch (error) {
         // A client that leaves also aborts the upstream fetch, which surfaces here as a read error.
         if (clientLeft()) hungUp();
-        else finish("error", (error as Error).message);
+        else finish("error", describeError(error));
         controller.error(error);
       }
     },
