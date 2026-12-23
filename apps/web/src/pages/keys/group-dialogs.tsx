@@ -7,19 +7,19 @@ import type { KeyGroup, KeyGroupPatch, LimitInput } from "@/api/types";
 import { FormError } from "@/components/form-error";
 import { FormField } from "@/components/form-field";
 import { ModalDialog } from "@/components/modal-dialog";
+import { ModelPatternsInput } from "@/components/model-patterns-input";
 import { Button } from "@pp-techs/bb-ui/components/button";
 import { DialogFooter } from "@pp-techs/bb-ui/components/dialog";
 import { FieldLegend, FieldSet } from "@pp-techs/bb-ui/components/field";
 import { Input } from "@pp-techs/bb-ui/components/input";
 import { Spinner } from "@pp-techs/bb-ui/components/spinner";
-import { formatList, parseList } from "@/lib/input";
 import { emptyLimitDraft, validateLimit, type LimitDraft } from "@/lib/limits";
 import { KeyPicker } from "./key-picker";
 import { LimitFields } from "./limit-fields";
 
 function CreateGroupForm({ onDone }: { onDone: (created: boolean) => void }) {
   const [name, setName] = useState("");
-  const [models, setModels] = useState("");
+  const [models, setModels] = useState<string[]>([]);
   const [keyIds, setKeyIds] = useState<string[]>([]);
   const [limits, setLimits] = useState<LimitDraft[]>([]);
   const [limitErrors, setLimitErrors] = useState<(string | null)[]>([]);
@@ -38,7 +38,7 @@ function CreateGroupForm({ onDone }: { onDone: (created: boolean) => void }) {
     if (!results.every((r) => r.ok)) return;
     create.mutate({
       name: name.trim(),
-      allowed_models: parseList(models),
+      allowed_models: models.length > 0 ? models : null,
       key_ids: keyIds,
       limits: results.flatMap((r): LimitInput[] => (r.ok ? [r.limit] : [])),
     });
@@ -55,12 +55,12 @@ function CreateGroupForm({ onDone }: { onDone: (created: boolean) => void }) {
           onChange={(e) => setName(e.target.value)}
         />
       </FormField>
-      <FormField
+      <ModelPatternsInput
         label="Allowed models (optional)"
-        hint="Globs, e.g. gpt-*, claude-*. Applies to every key in the group on top of the key's own list. Blank = no group restriction."
-      >
-        <Input value={models} placeholder="*" onChange={(e) => setModels(e.target.value)} />
-      </FormField>
+        hint="Model ids or globs, e.g. gpt-*, claude-*. Applies to every key in the group on top of the key's own list. None = no group restriction."
+        value={models}
+        onChange={setModels}
+      />
       <FieldSet>
         <FieldLegend variant="label">Keys</FieldLegend>
         <KeyPicker groupId={null} selected={keyIds} onChange={setKeyIds} />
@@ -143,7 +143,7 @@ export const CreateGroupModal = createModal<Record<string, unknown>, boolean>(
 
 function EditGroupForm({ group, onDone }: { group: KeyGroup; onDone: (saved: boolean) => void }) {
   const [name, setName] = useState(group.name);
-  const [models, setModels] = useState(formatList(group.allowed_models));
+  const [models, setModels] = useState<string[]>(group.allowed_models ?? []);
   const save = useAction((patch: KeyGroupPatch) => api.updateKeyGroup(group.id, patch), {
     invalidate: [qk.keyGroups, qk.keys],
     inline: true,
@@ -154,7 +154,7 @@ function EditGroupForm({ group, onDone }: { group: KeyGroup; onDone: (saved: boo
     <form
       onSubmit={(event) => {
         event.preventDefault();
-        save.mutate({ name: name.trim(), allowed_models: parseList(models) });
+        save.mutate({ name: name.trim(), allowed_models: models.length > 0 ? models : null });
       }}
       className="grid gap-4"
     >
@@ -167,12 +167,12 @@ function EditGroupForm({ group, onDone }: { group: KeyGroup; onDone: (saved: boo
           onChange={(e) => setName(e.target.value)}
         />
       </FormField>
-      <FormField
+      <ModelPatternsInput
         label="Allowed models (optional)"
-        hint="Globs, e.g. gpt-*, claude-*. Applies to every key in the group on top of the key's own list. Blank = no group restriction."
-      >
-        <Input value={models} placeholder="*" onChange={(e) => setModels(e.target.value)} />
-      </FormField>
+        hint="Model ids or globs, e.g. gpt-*, claude-*. Applies to every key in the group on top of the key's own list. None = no group restriction."
+        value={models}
+        onChange={setModels}
+      />
       <FormError error={save.error} />
       <DialogFooter>
         <Button type="button" variant="outline" onClick={() => onDone(false)}>

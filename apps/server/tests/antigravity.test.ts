@@ -417,7 +417,7 @@ describe("OAuth login (paste flow)", () => {
         if (res instanceof Error) {
           const original = google.fetch;
           const broken = createAntigravityOAuth({ fetch: () => Promise.reject(res) });
-          void original;
+          original;
           return broken.refresh(account).catch((e: unknown) => e);
         }
         google.state.tokenFailures.push(res);

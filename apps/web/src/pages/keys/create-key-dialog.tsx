@@ -7,19 +7,20 @@ import type { CreatedKey, LimitInput } from "@/api/types";
 import { FormError } from "@/components/form-error";
 import { FormField } from "@/components/form-field";
 import { ModalDialog } from "@/components/modal-dialog";
+import { ModelPatternsInput } from "@/components/model-patterns-input";
 import { Button } from "@pp-techs/bb-ui/components/button";
 import { DialogFooter } from "@pp-techs/bb-ui/components/dialog";
 import { FieldLegend, FieldSet } from "@pp-techs/bb-ui/components/field";
 import { Input } from "@pp-techs/bb-ui/components/input";
 import { Spinner } from "@pp-techs/bb-ui/components/spinner";
-import { fromDatetimeLocal, parseList } from "@/lib/input";
+import { fromDatetimeLocal } from "@/lib/input";
 import { emptyLimitDraft, validateLimit, type LimitDraft } from "@/lib/limits";
 import { GroupSelect } from "./group-select";
 import { LimitFields } from "./limit-fields";
 
 function CreateKeyForm({ onDone }: { onDone: (key: CreatedKey | null) => void }) {
   const [name, setName] = useState("");
-  const [models, setModels] = useState("");
+  const [models, setModels] = useState<string[]>([]);
   const [expiry, setExpiry] = useState("");
   const [groupId, setGroupId] = useState<string | null>(null);
   const [limits, setLimits] = useState<LimitDraft[]>([]);
@@ -38,7 +39,7 @@ function CreateKeyForm({ onDone }: { onDone: (key: CreatedKey | null) => void })
     if (!results.every((r) => r.ok)) return;
     create.mutate({
       name: name.trim(),
-      allowed_models: parseList(models),
+      allowed_models: models.length > 0 ? models : null,
       expires_at: fromDatetimeLocal(expiry),
       group_id: groupId,
       limits: results.flatMap((r): LimitInput[] => (r.ok ? [r.limit] : [])),
@@ -61,12 +62,12 @@ function CreateKeyForm({ onDone }: { onDone: (key: CreatedKey | null) => void })
           <Input type="datetime-local" value={expiry} onChange={(e) => setExpiry(e.target.value)} />
         </FormField>
       </div>
-      <FormField
+      <ModelPatternsInput
         label="Allowed models"
-        hint="Globs matched against the requested model, e.g. fast, gpt-*. Blank = any model."
-      >
-        <Input value={models} placeholder="*" onChange={(e) => setModels(e.target.value)} />
-      </FormField>
+        hint="Model ids or globs matched against the requested model, e.g. fast, gpt-*. Add each with Enter or a comma. None = any model."
+        value={models}
+        onChange={setModels}
+      />
       <GroupSelect value={groupId} onChange={setGroupId} />
 
       <FieldSet>
