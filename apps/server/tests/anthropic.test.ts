@@ -465,6 +465,15 @@ describe("anthropic adapter: request mapping", () => {
     expect(up.calls[1]!.body.tools).toHaveLength(2);
     expect(up.calls[2]!.body.tool_choice).toEqual({ type: "auto" });
     expect(up.calls[2]!.body.tools.map((t: { name: string }) => t.name)).toEqual(["get_weather"]);
+    for (const model of ["claude/claude-opus-5-6", "claude/claude-sonnet-5-6"]) {
+      const before = up.calls.length;
+      const res = await chat(h, key, { model, tools: [weatherTool, other], tool_choice: forced });
+      expect(res.status).toBe(200);
+      expect(up.calls).toHaveLength(before + 1);
+      const sent = up.calls[before]!.body;
+      expect(sent.tool_choice).toEqual({ type: "auto" });
+      expect(sent.tools.map((t: { name: string }) => t.name)).toEqual(["get_weather"]);
+    }
   });
 
   it("ends an assistant-tail history with a user turn, as models without prefill require", async () => {
@@ -646,6 +655,32 @@ describe("anthropic adapter: request mapping", () => {
       expect(await off("claude-opus-5-5", { reasoning_effort: "none" })).not.toHaveProperty(
         "thinking",
       );
+    });
+
+    it("sends no off switch to the 5.6 models, which refuse `disabled` and `between_tools`", async () => {
+      const switches = [
+        { reasoning_effort: "none" },
+        { thinking: { type: "disabled" } },
+        { thinking: { type: "between_tools" } },
+      ];
+      for (const extra of switches) {
+        const sonnet = await run("claude/claude-sonnet-5-6", extra);
+        expect(sonnet).not.toHaveProperty("thinking");
+        expect(sonnet.output_config).toEqual({ effort: "low" });
+
+        const opus = await run("claude/claude-opus-5-6", extra);
+        expect(opus).not.toHaveProperty("thinking");
+        expect(opus).not.toHaveProperty("output_config");
+      }
+      const capped = await run("claude/claude-sonnet-5-6", {
+        reasoning_effort: "none",
+        max_tokens: 500,
+      });
+      expect(capped.max_tokens).toBe(500);
+      // Sonnet 5.5 still takes the client's own `between_tools`.
+      expect(
+        (await run("claude/claude-sonnet-5-5", { thinking: { type: "between_tools" } })).thinking,
+      ).toEqual({ type: "between_tools" });
     });
   });
 });

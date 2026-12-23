@@ -14,6 +14,7 @@ import {
   supportsExplicitThinkingDisable,
   usesAdaptiveThinking,
   usesBetweenToolsFloor,
+  usesLowEffortFloor,
 } from "./model-contract.ts";
 
 type Json = Record<string, unknown>;
@@ -321,16 +322,16 @@ function toToolChoice(body: Json, model: string): { choice?: Json; only?: string
 
 interface ThinkingPlan {
   thinking?: Json;
-  /** `output_config.effort`, adaptive-thinking models only. */
+  /** `output_config.effort`, adaptive-thinking models only; may come without `thinking`. */
   effort?: string;
   maxTokens: number;
 }
 
 /**
- * The wire field that turns thinking off for `model`: Sonnet 5.5+ only has `between_tools`, Sonnet
+ * The wire field that turns thinking off for `model`: Sonnet 5.5 only has `between_tools`, Sonnet
  * 5 - 5.4 and Haiku 5.5+ take `disabled`. Other models think only when asked, so `reasoning_effort:
- * "none"` sends nothing there; an explicit `disabled` is still forwarded unless the model (Opus 5.5,
- * Fable) refuses every off switch.
+ * "none"` sends nothing there; an explicit `disabled` is still forwarded unless the model (Opus 5.5+,
+ * Sonnet 5.6+, Fable) refuses every off switch.
  */
 function thinkingOff(model: string, explicitDisable: boolean): Json | undefined {
   if (usesBetweenToolsFloor(model)) return { type: "between_tools" };
@@ -347,10 +348,22 @@ function planThinking(body: Json, model: string, requestedMax: number | undefine
   const maxTokens = requestedMax ?? DEFAULT_MAX_TOKENS;
   const explicit = isRecord(body.thinking) ? body.thinking : undefined;
   const type = explicit?.type;
-  if (type === "between_tools") return { thinking: { type }, maxTokens };
+  const betweenTools = type === "between_tools";
+  if (betweenTools && !hasNoThinkingOffSwitch(model)) return { thinking: { type }, maxTokens };
 
   const effortIn = typeof body.reasoning_effort === "string" ? body.reasoning_effort : undefined;
-  if (type === "disabled" || (type !== "enabled" && type !== "adaptive" && effortIn === "none")) {
+  if (
+    type === "disabled" ||
+    betweenTools ||
+    (type !== "enabled" && type !== "adaptive" && effortIn === "none")
+  ) {
+    // No `thinking` field: the caller asked for none, and it would mark the request as a thinking one.
+    if (usesLowEffortFloor(model)) {
+      return {
+        effort: "low",
+        maxTokens: requestedMax ?? EFFORT_BUDGET.low! + ANSWER_HEADROOM,
+      };
+    }
     // Models differ in how thinking is switched off; the field may have to change or disappear.
     const off = thinkingOff(model, type === "disabled");
     return off ? { thinking: off, maxTokens } : { maxTokens };
@@ -487,10 +500,8 @@ export function toAnthropicRequest(body: Json, stream: boolean): Json {
     out.tools = tools;
     if (choice) out.tool_choice = choice;
   }
-  if (plan.thinking && !dropThinking) {
-    out.thinking = plan.thinking;
-    if (plan.effort) out.output_config = { effort: plan.effort };
-  }
+  if (plan.thinking && !dropThinking) out.thinking = plan.thinking;
+  if (plan.effort) out.output_config = { effort: plan.effort };
   const format = outputFormat(body.response_format);
   if (format) out.output_config = { ...(out.output_config as Json | undefined), format };
 
