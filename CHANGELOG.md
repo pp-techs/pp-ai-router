@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 <!-- `bun run version-packages` adds each release's section from its changesets; edit it in the Version Packages PR. -->
 
+## [0.38.2] — 2026-12-27
+
+"Allowed models" on API keys and key groups is now a chip input: each model id or glob is its own chip (add with Enter, comma or paste a list, remove with × or Backspace), with suggestions from your aliases and enabled models. The keys and groups tables also show one chip per model instead of a comma-separated string.
+
+Sync subscription providers with opencodex, oh-my-pi and pi: the Codex user agent follows pi 1.12.0 (no `pi-ai` token any more), a Claude reply that ends with `schema_enforcement_failed` is reported as an error instead of a finished answer, one tool with a parameter name Claude refuses (such as `$filter`) no longer fails the whole request, a reasoning-only reply no longer wastes a Claude prompt-cache breakpoint, Kiro lists Claude Opus 5.6 and Sonnet 5.6, and Gemini tool schemas keep the type of a property that points at another one.
+
 ## [0.38.1] — 2026-12-23
 
 Requests that turn thinking off no longer fail with a 400 on Claude Sonnet 5.6 and Opus 5.6, which refuse both `disabled` and `between_tools`: Sonnet 5.6 gets `low` effort instead, Opus 5.6 its default. A forced `tool_choice` on Opus 5.6 is now sent as `auto`, as on Opus 5.5.
