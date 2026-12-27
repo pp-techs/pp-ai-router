@@ -25,7 +25,7 @@ import {
 } from "@pp-techs/bb-ui/components/table";
 import { formatDateTime } from "@/lib/format";
 import { EditLimitModal } from "./edit-limit-dialog";
-import { formatList } from "@/lib/input";
+import { ModelChips } from "@/components/model-chips";
 import { usedFraction } from "@/lib/limits";
 
 function KeyRow({
@@ -93,7 +93,7 @@ function KeyRow({
       </TableCell>
       <TableCell className="min-w-28 align-top font-mono text-xs whitespace-normal">
         {apiKey.allowed_models ? (
-          formatList(apiKey.allowed_models)
+          <ModelChips models={apiKey.allowed_models} />
         ) : (
           <span className="text-muted-foreground">
             {apiKey.group_allowed_models ? "any (within group)" : "any"}
@@ -102,7 +102,7 @@ function KeyRow({
         {apiKey.group_allowed_models && (
           <p className="mt-1.5 font-sans text-xs text-muted-foreground">
             <span className="font-medium text-foreground">Group {groupName}:</span>{" "}
-            <span className="font-mono">{formatList(apiKey.group_allowed_models)}</span>
+            <ModelChips models={apiKey.group_allowed_models} />
           </p>
         )}
       </TableCell>

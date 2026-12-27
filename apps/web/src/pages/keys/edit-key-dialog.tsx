@@ -6,18 +6,19 @@ import type { KeyPatch, VirtualKey } from "@/api/types";
 import { FormError } from "@/components/form-error";
 import { FormField } from "@/components/form-field";
 import { ModalDialog } from "@/components/modal-dialog";
+import { ModelPatternsInput } from "@/components/model-patterns-input";
 import { Button } from "@pp-techs/bb-ui/components/button";
 import { DialogFooter } from "@pp-techs/bb-ui/components/dialog";
 import { Input } from "@pp-techs/bb-ui/components/input";
 import { Spinner } from "@pp-techs/bb-ui/components/spinner";
 import { GroupSelect } from "./group-select";
-import { formatList, fromDatetimeLocal, parseList, toDatetimeLocal } from "@/lib/input";
+import { fromDatetimeLocal, toDatetimeLocal } from "@/lib/input";
 
 type Props = { apiKey: VirtualKey };
 
 function EditKeyForm({ apiKey, onDone }: { apiKey: VirtualKey; onDone: (saved: boolean) => void }) {
   const [name, setName] = useState(apiKey.name);
-  const [models, setModels] = useState(formatList(apiKey.allowed_models));
+  const [models, setModels] = useState<string[]>(apiKey.allowed_models ?? []);
   const [groupId, setGroupId] = useState(apiKey.group_id);
   const [expiry, setExpiry] = useState(toDatetimeLocal(apiKey.expires_at));
 
@@ -32,7 +33,7 @@ function EditKeyForm({ apiKey, onDone }: { apiKey: VirtualKey; onDone: (saved: b
     event.preventDefault();
     save.mutate({
       name: name.trim(),
-      allowed_models: parseList(models),
+      allowed_models: models.length > 0 ? models : null,
       expires_at: fromDatetimeLocal(expiry),
       group_id: groupId,
     });
@@ -54,12 +55,12 @@ function EditKeyForm({ apiKey, onDone }: { apiKey: VirtualKey; onDone: (saved: b
           <Input type="datetime-local" value={expiry} onChange={(e) => setExpiry(e.target.value)} />
         </FormField>
       </div>
-      <FormField
+      <ModelPatternsInput
         label="Allowed models"
-        hint="Globs matched against the requested model, e.g. fast, gpt-*. Blank = any model."
-      >
-        <Input value={models} placeholder="*" onChange={(e) => setModels(e.target.value)} />
-      </FormField>
+        hint="Model ids or globs matched against the requested model, e.g. fast, gpt-*. Add each with Enter or a comma. None = any model."
+        value={models}
+        onChange={setModels}
+      />
       <GroupSelect value={groupId} onChange={setGroupId} />
       <FormError error={save.error} />
       <DialogFooter>

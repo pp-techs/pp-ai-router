@@ -123,6 +123,13 @@ function withoutClientIdentity(blocks: unknown[]): unknown[] {
 /** Content blocks a breakpoint may not sit on. */
 const UNCACHEABLE: Readonly<Record<string, true>> = { thinking: true, redacted_thinking: true };
 
+/** Whether `message` has a block that can carry a breakpoint. */
+const isCacheable = (message: unknown) =>
+  isRecord(message) &&
+  (typeof message.content === "string" ||
+    (Array.isArray(message.content) &&
+      message.content.some((b) => isRecord(b) && !UNCACHEABLE[String(b.type)])));
+
 /** `message` with a breakpoint on its last cacheable block; unchanged when it has none. */
 function withBreakpoint(message: unknown, cacheControl: unknown): unknown {
   if (!isRecord(message)) return message;
@@ -141,7 +148,7 @@ function withBreakpoint(message: unknown, cacheControl: unknown): unknown {
 
 /**
  * Breakpoints for a client that set none (an OpenAI-style client cannot), as oh-my-pi places them: the end
- * of the system prompt and the two newest messages, which with the identity block's make the four allowed.
+ * of the system prompt and the two newest messages that can carry one (a reasoning-only reply cannot), which with the identity block's make the four allowed.
  * Without them everything after the identity is billed as new input on every turn. The messages of a
  * one-off request (no history, tools or thinking) are left alone: nothing would read that cache back, and a
  * 1-hour write costs more than plain input.
@@ -158,10 +165,11 @@ function addBreakpoints(
   if (!Array.isArray(messages)) return { system: marked, messages };
   const continues = agent || messages.some((m) => isRecord(m) && m.role === "assistant");
   if (!continues) return { system: marked, messages };
+  const newest = new Set(messages.filter(isCacheable).slice(-2));
   return {
     system: marked,
-    messages: messages.map((message, i) =>
-      i >= messages.length - 2 ? withBreakpoint(message, cacheControl) : message,
+    messages: messages.map((message) =>
+      newest.has(message) ? withBreakpoint(message, cacheControl) : message,
     ),
   };
 }

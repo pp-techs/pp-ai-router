@@ -35,6 +35,9 @@ const NATIVE_EFFORT_FIELDS: Record<string, "reasoning" | "output_config"> = {
   "gpt-6.2-astra": "reasoning",
   // Preemptive: GPT-6.3 Astra mirrors GPT-6.1 Sol (opencodex 2f939dc8f).
   "gpt-6.3-astra": "reasoning",
+  // Preemptive: Claude 5.6 mirrors 5.5, not probed (opencodex, 2026-12-22).
+  "claude-opus-5.6": "output_config",
+  "claude-sonnet-5.6": "output_config",
   // Claude models whose `output_config.effort` was accepted by a live probe (2026-11-07) at every ladder
   // rung except `xhigh` on the 4.6 pair. Haiku 4.5, Opus 4.5 and Sonnet 4.5 reject the field (HTTP 400).
   // A per-id allowlist, not a `claude-*` rule: no other Claude id was measured.
@@ -66,6 +69,7 @@ const EMULATED_MINIMAL_MODELS = [
   "claude-opus-4.8",
   "claude-opus-4.7",
   "claude-opus-4.6",
+  "claude-sonnet-5.6",
   "claude-sonnet-5.5",
   "claude-sonnet-5",
   "claude-sonnet-4.6",

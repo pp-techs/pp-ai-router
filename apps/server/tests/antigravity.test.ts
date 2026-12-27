@@ -417,7 +417,7 @@ describe("OAuth login (paste flow)", () => {
         if (res instanceof Error) {
           const original = google.fetch;
           const broken = createAntigravityOAuth({ fetch: () => Promise.reject(res) });
-          void original;
+          original;
           return broken.refresh(account).catch((e: unknown) => e);
         }
         google.state.tokenFailures.push(res);
@@ -657,6 +657,31 @@ describe("tool schema sanitiser", () => {
         loop: { type: "object", properties: { again: {} } },
       },
       required: ["path"],
+    });
+  });
+
+  it("inlines a local pointer outside $defs, and widens a recursive or dangling one", () => {
+    const range = { type: "object", properties: { at: { type: "string" } } };
+    expect(
+      sanitizeToolParameters({
+        type: "object",
+        properties: {
+          from: { type: "array", items: range },
+          to: { $ref: "#/properties/from/items" },
+          self: { type: "object", properties: { again: { $ref: "#/properties/self" } } },
+          gone: { $ref: "#/properties/nope" },
+          bad: { $ref: "#/%E0%A4%A" },
+        },
+      }).properties,
+    ).toEqual({
+      from: { type: "array", items: range },
+      to: range,
+      self: {
+        type: "object",
+        properties: { again: { type: "object", properties: { again: {} } } },
+      },
+      gone: {},
+      bad: {},
     });
   });
 

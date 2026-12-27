@@ -49,16 +49,36 @@ const MERGED_SCHEMA_KEYS = [
 type SanitizeResult = Schema | typeof BUDGET_EXHAUSTED;
 
 interface SanitizeState {
+  /** The declared parameters, for pointers outside `$defs` and `definitions`. */
+  root: unknown;
   activeRefs: Set<string>;
   remainingNodes: number;
 }
 
-function resolveRef(ref: string, defs: Map<string, unknown>): unknown {
-  // Only local pointers into the schema's own $defs/definitions are safe to inline.
+/**
+ * Follows a local pointer such as `#/properties/from/items`. Schema generators write one when the same
+ * schema appears twice; dropping it left the second property without a type.
+ */
+function resolveLocalPointer(ref: string, root: unknown): unknown {
+  if (!ref.startsWith("#/")) return undefined;
+  let node = root;
+  for (const part of decodeURIComponent(ref.slice(2)).split("/")) {
+    const segment = part.replace(/~1/g, "/").replace(/~0/g, "~");
+    if (Array.isArray(node))
+      node = /^(?:0|[1-9]\d*)$/.test(segment) ? node[Number(segment)] : undefined;
+    else if (isRecord(node) && Object.hasOwn(node, segment)) node = node[segment];
+    else return undefined;
+  }
+  return node;
+}
+
+function resolveRef(ref: string, defs: Map<string, unknown>, root: unknown): unknown {
+  // Only local pointers into the schema itself are safe to inline.
   const match = /^#\/(?:\$defs|definitions)\/(.+)$/.exec(ref);
-  if (!match) return undefined;
   try {
-    return defs.get(decodeURIComponent(match[1]!.replace(/~1/g, "/").replace(/~0/g, "~")));
+    const named =
+      match && defs.get(decodeURIComponent(match[1]!.replace(/~1/g, "/").replace(/~0/g, "~")));
+    return named ?? resolveLocalPointer(ref, root);
   } catch {
     return undefined;
   }
@@ -192,7 +212,7 @@ function sanitizeSchema(
   if (depth >= MAX_SCHEMA_DEPTH || !isRecord(node)) return {};
 
   if (typeof node.$ref === "string" && refDepth < MAX_DEREF_DEPTH) {
-    const target = resolveRef(node.$ref, defs);
+    const target = resolveRef(node.$ref, defs, state.root);
     if (isRecord(target)) {
       if (state.activeRefs.has(node.$ref)) return {}; // recursive ref: widen
       state.activeRefs.add(node.$ref);
@@ -256,7 +276,11 @@ export function sanitizeToolParameters(parameters: unknown): Schema {
   try {
     const defs = new Map<string, unknown>();
     collectDefs(parameters, defs);
-    const state: SanitizeState = { activeRefs: new Set(), remainingNodes: MAX_SCHEMA_NODES };
+    const state: SanitizeState = {
+      root: parameters,
+      activeRefs: new Set(),
+      remainingNodes: MAX_SCHEMA_NODES,
+    };
     const sanitized = sanitizeSchema(parameters, defs, 0, 0, false, state);
     const root = sanitized === BUDGET_EXHAUSTED ? {} : sanitized;
     root.type = "object";

@@ -26,7 +26,7 @@ import {
   TableRow,
 } from "@pp-techs/bb-ui/components/table";
 import { formatDateTime } from "@/lib/format";
-import { formatList } from "@/lib/input";
+import { ModelChips } from "@/components/model-chips";
 import { usedFraction } from "@/lib/limits";
 import { AddLimitModal } from "./add-limit-dialog";
 import { EditLimitModal } from "./edit-limit-dialog";
@@ -77,9 +77,11 @@ function GroupRow({ group, keys, now }: { group: KeyGroup; keys: VirtualKey[]; n
         )}
         <p className="mt-2 text-xs text-muted-foreground">
           Models:{" "}
-          <span className="font-mono">
-            {group.allowed_models ? formatList(group.allowed_models) : "no group restriction"}
-          </span>
+          {group.allowed_models ? (
+            <ModelChips models={group.allowed_models} />
+          ) : (
+            "no group restriction"
+          )}
         </p>
         {limitReached && (
           <div className="mt-2">

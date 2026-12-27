@@ -7,6 +7,7 @@ import { isDeepStrictEqual } from "node:util";
 import { isRecord, str } from "./json.ts";
 import { normalizeOutputSchema } from "./output-schema.ts";
 import {
+  claudeFamilyVersion,
   hasNoThinkingOffSwitch,
   rejectsCombinedSampling,
   rejectsForcedToolChoice,
@@ -293,6 +294,16 @@ function toTools(tools: unknown): Block[] | undefined {
   });
 }
 
+/** Parameter names Claude accepts at the top level of `input_schema`; it does not check nested ones. */
+const PROPERTY_NAME = /^[a-zA-Z0-9_.-]{1,64}$/;
+
+/**
+ * Whether Claude serves `tool`: one parameter name it refuses (`$filter` of an OData MCP server) would
+ * fail the whole request (oh-my-pi `2ba9a883c7`).
+ */
+const hasServableParameters = (tool: Block) =>
+  Object.keys((tool.input_schema as Json).properties as Json).every((n) => PROPERTY_NAME.test(n));
+
 /**
  * `tool_choice` plus, when a forced choice had to be downgraded, the one tool it named: a model that
  * refuses forced tool use gets `auto`, but the caller's narrowing to that tool must survive.
@@ -492,8 +503,14 @@ export function toAnthropicRequest(body: Json, stream: boolean): Json {
       : system.map((b) => b.text as string).join("\n\n");
   }
   let tools = toTools(body.tools);
-  if (tools) {
-    const { choice, only } = toToolChoice(body, model);
+  const { choice, only } = toToolChoice(body, model);
+  if (tools && claudeFamilyVersion(model)) {
+    // Other hosts of this API have their own name rules. A tool the client insists on is still sent, so
+    // that Anthropic's error says what is wrong with it.
+    const wanted = only ?? choice?.name;
+    tools = tools.filter((t) => t.name === wanted || hasServableParameters(t));
+  }
+  if (tools?.length) {
     if (only !== undefined && tools.some((t) => t.name === only)) {
       tools = tools.filter((t) => t.name === only);
     }
