@@ -2,10 +2,10 @@ import { XIcon } from "lucide-react";
 import { useId, useRef, useState, type ClipboardEvent, type KeyboardEvent } from "react";
 import { Field, FieldDescription } from "@pp-techs/bb-ui/components/field";
 import { Label } from "@pp-techs/bb-ui/components/label";
-import { addTags, splitTags } from "@/lib/tags";
+import { addTags, isSuggestionPick, pasteInto, splitTags } from "@/lib/tags";
 
 /**
- * A list of short strings edited as chips: type and press Enter, comma or space to add one, paste a
+ * A list of short strings edited as chips: type and press Enter or comma to add one, paste a
  * list to add several, Backspace on an empty box to take the last one back, or click a chip's × to
  * drop it. Free text always works; `suggestions` only feed the browser's native `<datalist>`.
  *
@@ -32,8 +32,8 @@ export function TagInput({
   const input = useRef<HTMLInputElement>(null);
   const [draft, setDraft] = useState("");
 
-  function commit(text: string) {
-    const next = addTags(value, splitTags(text));
+  function commit(tags: string[]) {
+    const next = addTags(value, tags);
     if (next !== value) onChange(next);
     setDraft("");
   }
@@ -42,7 +42,7 @@ export function TagInput({
     if (event.key === "Enter" || event.key === ",") {
       // Enter must not submit the surrounding form while a tag is being typed.
       if (draft.trim() !== "" || event.key === ",") event.preventDefault();
-      commit(draft);
+      commit(splitTags(draft));
     } else if (event.key === "Backspace" && draft === "" && value.length > 0) {
       onChange(value.slice(0, -1));
     }
@@ -52,7 +52,9 @@ export function TagInput({
     const text = event.clipboardData.getData("text");
     if (!/[\s,]/.test(text.trim())) return;
     event.preventDefault();
-    commit(text);
+    const { selectionStart, selectionEnd } = event.currentTarget;
+    const start = selectionStart ?? draft.length;
+    commit(splitTags(pasteInto(draft, text, start, selectionEnd ?? start)));
   }
 
   return (
@@ -62,7 +64,7 @@ export function TagInput({
         className="flex min-h-8 w-full cursor-text flex-wrap items-center gap-1 rounded-2xl border border-transparent bg-input/50 px-1.5 py-1 text-sm transition-[color,box-shadow] duration-200 focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/30"
         onClick={() => input.current?.focus()}
       >
-        {value.map((tag) => (
+        {[...new Set(value)].map((tag) => (
           <span
             key={tag}
             className="flex h-5.25 max-w-full items-center gap-1 rounded-2xl bg-input pr-0.5 pl-2 font-mono text-xs font-medium text-foreground dark:bg-input/60"
@@ -91,14 +93,14 @@ export function TagInput({
           placeholder={value.length === 0 ? placeholder : undefined}
           value={draft}
           onChange={(e) => {
-            // Picking a suggestion from the datalist fires `change` with no key press: take it right away.
-            const picked = suggestions?.includes(e.target.value) === true;
-            if (picked) commit(e.target.value);
-            else setDraft(e.target.value);
+            const text = e.target.value;
+            const { inputType } = e.nativeEvent as InputEvent;
+            if (isSuggestionPick(text, inputType, suggestions)) commit([text]);
+            else setDraft(text);
           }}
           onKeyDown={onKeyDown}
           onPaste={onPaste}
-          onBlur={() => draft.trim() !== "" && commit(draft)}
+          onBlur={() => draft.trim() !== "" && commit(splitTags(draft))}
         />
       </div>
       {suggestions && suggestions.length > 0 && (

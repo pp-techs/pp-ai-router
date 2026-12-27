@@ -4,7 +4,7 @@ import { Badge } from "@pp-techs/bb-ui/components/badge";
 export function ModelChips({ models }: { models: readonly string[] }) {
   return (
     <span className="inline-flex flex-wrap gap-1 align-middle">
-      {models.map((model) => (
+      {[...new Set(models)].map((model) => (
         <Badge key={model} variant="secondary" className="max-w-full font-mono">
           <span className="truncate">{model}</span>
         </Badge>
