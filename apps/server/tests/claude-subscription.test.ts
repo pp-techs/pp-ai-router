@@ -475,6 +475,21 @@ describe("requests", () => {
     expect(once.messages).toEqual([{ role: "user", content: "q" }]);
   });
 
+  it("gives no breakpoint slot to a reasoning-only reply, which cannot carry one", () => {
+    const sent = sentBody({
+      model: "claude-sonnet-5",
+      messages: [
+        { role: "user", content: "q1" },
+        { role: "assistant", content: [{ type: "thinking", thinking: "t", signature: "s" }] },
+        { role: "user", content: "q2" },
+      ],
+    });
+    const hour = { type: "ephemeral", ttl: "1h" };
+    expect(sent.messages[0].content[0].cache_control).toEqual(hour);
+    expect(sent.messages[1].content[0]).not.toHaveProperty("cache_control");
+    expect(sent.messages[2].content[0].cache_control).toEqual(hour);
+  });
+
   it("leaves the caching of a client that set its own breakpoints alone", () => {
     const messages = [
       { role: "user", content: [{ type: "text", text: "q1" }] },

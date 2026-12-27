@@ -440,6 +440,31 @@ describe("anthropic adapter: request mapping", () => {
     expect(up.calls).toHaveLength(0);
   });
 
+  it("leaves out a tool with a parameter name Claude refuses, unless the client forces it", async () => {
+    const { up, h, key } = await claude(() => anthropicMessage([{ type: "text", text: "ok" }]));
+    const odata = {
+      type: "function",
+      function: {
+        name: "odata",
+        parameters: { type: "object", properties: { $filter: { type: "string" } } },
+      },
+    };
+    const model = "claude/claude-sonnet-5";
+    const names = (i: number) =>
+      up.calls[i]!.body.tools?.map((t: { name: string }) => t.name) as string[] | undefined;
+    await chat(h, key, { model, tools: [weatherTool, odata] });
+    expect(names(0)).toEqual(["get_weather"]);
+    await chat(h, key, { model, tools: [odata], tool_choice: "required" });
+    expect(names(1)).toBeUndefined();
+    expect(up.calls[1]!.body).not.toHaveProperty("tool_choice");
+    const forced = { type: "function", function: { name: "odata" } };
+    await chat(h, key, { model, tools: [weatherTool, odata], tool_choice: forced });
+    expect(names(2)).toEqual(["get_weather", "odata"]);
+    // Another host of the Messages API may take the name.
+    await chat(h, key, { model: "claude/some-proxy-model", tools: [weatherTool, odata] });
+    expect(names(3)).toEqual(["get_weather", "odata"]);
+  });
+
   it("downgrades a forced tool choice on models that refuse it, keeping the tool it named", async () => {
     const { up, h, key } = await claude(() => anthropicMessage([{ type: "text", text: "ok" }]));
     const other = { type: "function", function: { name: "other", parameters: { type: "object" } } };
@@ -766,12 +791,15 @@ describe("anthropic adapter: response mapping", () => {
     }
   });
 
-  it("fails a turn that ends with stop_reason error instead of reporting a stop", async () => {
-    const { h, key } = await claude(() =>
-      anthropicMessage([{ type: "text", text: "x" }], { stop_reason: "error" }),
-    );
-    expect((await chat(h, key, {})).ok).toBe(false);
-  });
+  it.each(["error", "schema_enforcement_failed"])(
+    "fails a turn that ends with stop_reason %s instead of reporting a stop",
+    async (stop_reason) => {
+      const { h, key } = await claude(() =>
+        anthropicMessage([{ type: "text", text: "x" }], { stop_reason }),
+      );
+      expect((await chat(h, key, {})).ok).toBe(false);
+    },
+  );
 
   it("reports thinking tokens as a share of the output and gives a blank tool_use id a usable one", async () => {
     const { h, key } = await claude(() =>

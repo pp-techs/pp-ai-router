@@ -483,6 +483,7 @@ describe("request building", () => {
       "claude-opus-4.8",
       "claude-opus-4.7",
       "claude-opus-4.6",
+      "claude-sonnet-5.6",
       "claude-sonnet-5.5",
       "claude-sonnet-5",
       "claude-sonnet-4.6",
@@ -496,6 +497,10 @@ describe("request building", () => {
       expect(minimal.payload.additionalModelRequestFields).toBeUndefined();
       expect(content(minimal)).toContain("<thinking_mode>enabled");
     }
+    expect(
+      buildKiroRequest({ model: "claude-opus-5.6", messages, reasoning_effort: "xhigh" }, CLI)
+        .payload.additionalModelRequestFields,
+    ).toEqual({ output_config: { effort: "xhigh" } });
     // Opus/Sonnet 4.6 reject a native xhigh (emulated); the others take it natively.
     for (const model of ["claude-opus-4.6", "claude-sonnet-4.6"]) {
       const r = buildKiroRequest({ model, messages, reasoning_effort: "xhigh" }, CLI);

@@ -660,6 +660,31 @@ describe("tool schema sanitiser", () => {
     });
   });
 
+  it("inlines a local pointer outside $defs, and widens a recursive or dangling one", () => {
+    const range = { type: "object", properties: { at: { type: "string" } } };
+    expect(
+      sanitizeToolParameters({
+        type: "object",
+        properties: {
+          from: { type: "array", items: range },
+          to: { $ref: "#/properties/from/items" },
+          self: { type: "object", properties: { again: { $ref: "#/properties/self" } } },
+          gone: { $ref: "#/properties/nope" },
+          bad: { $ref: "#/%E0%A4%A" },
+        },
+      }).properties,
+    ).toEqual({
+      from: { type: "array", items: range },
+      to: range,
+      self: {
+        type: "object",
+        properties: { again: { type: "object", properties: { again: {} } } },
+      },
+      gone: {},
+      bad: {},
+    });
+  });
+
   it("coerces a missing or non-object root and widens unsound unions", () => {
     expect(sanitizeToolParameters(undefined)).toEqual({ type: "object", properties: {} });
     expect(sanitizeToolParameters("nope")).toEqual({ type: "object", properties: {} });

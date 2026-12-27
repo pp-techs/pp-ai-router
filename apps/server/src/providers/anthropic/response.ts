@@ -89,9 +89,14 @@ const emptyUsage = (): UsageCounters => ({
   reasoning: 0,
 });
 
-/** Anthropic-compatible upstreams can forward `stop_reason: "error"`: a failed generation, never a stop. */
+/**
+ * Stop reasons of a failed generation, never a stop. Anthropic-compatible upstreams can forward `error`.
+ * Claude 5.6 and later end with `schema_enforcement_failed` when the output cannot match a strict tool
+ * schema or output format; Anthropic advises discarding that reply and sending the request again.
+ */
 function* finish(meta: ChunkMeta, stop: unknown, usage: UsageCounters): Generator<OpenAIChunk> {
-  if (stop === "error") throw new Error('Anthropic ended the turn with stop_reason "error"');
+  if (stop === "error" || stop === "schema_enforcement_failed")
+    throw new Error(`Anthropic ended the turn with stop_reason "${stop}"`);
   yield chunk(meta, {}, finishReason(stop));
   yield usageChunk(meta, toOpenAiUsage(usage));
 }
