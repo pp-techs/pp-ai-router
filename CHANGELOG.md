@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 <!-- `bun run version-packages` adds each release's section from its changesets; edit it in the Version Packages PR. -->
 
+## [0.38.3] — 2026-12-27
+
+Fix the "Allowed models" chip input saving models you did not enter: typing `gpt-6-mini` no longer adds `gpt-6` on the way when that is a suggestion, and pasting a list keeps the text already typed.
+
 ## [0.38.2] — 2026-12-27
 
 "Allowed models" on API keys and key groups is now a chip input: each model id or glob is its own chip (add with Enter, comma or paste a list, remove with × or Backspace), with suggestions from your aliases and enabled models. The keys and groups tables also show one chip per model instead of a comma-separated string.
