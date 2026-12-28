@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { ChartColumnIcon } from "lucide-react";
+import { ChartIcon } from "@pp-techs/bb-ui/icons";
 import { useState } from "react";
 import { qk } from "@/api/queries";
 import type { UsageGroup, UsageQuery, VirtualKey } from "@/api/types";
@@ -69,7 +69,7 @@ export function UsageSummaryCard({
       <QueryBoundary
         query={summary}
         isEmpty={(s) => s.data.length === 0}
-        empty={<EmptyState icon={ChartColumnIcon} title="No usage in this period" />}
+        empty={<EmptyState icon={ChartIcon} title="No usage in this period" />}
       >
         {(s) => (
           <SummaryTable

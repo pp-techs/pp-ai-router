@@ -1,5 +1,11 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { BoxesIcon, NetworkIcon, RefreshCwIcon, SearchIcon, TriangleAlertIcon } from "lucide-react";
+import {
+  AlertTriangleIcon,
+  BoxesIcon,
+  NetworkIcon,
+  RefreshIcon,
+  SearchIcon,
+} from "@pp-techs/bb-ui/icons";
 import { useState } from "react";
 import { api } from "@/api/client";
 import { qk, useAction } from "@/api/queries";
@@ -77,16 +83,16 @@ export function ModelsCard({
         type?.models === "static" ? (
           <Button
             size="sm"
-            variant="outline"
+            variant="secondary"
             disabled
             title="This provider's models are built in; there is nothing to refresh."
           >
-            <RefreshCwIcon data-icon="inline-start" />
+            <RefreshIcon data-icon="inline-start" />
             Refresh
           </Button>
         ) : fetchable ? (
           <Button
-            variant="outline"
+            variant="secondary"
             size="sm"
             disabled={refresh.isPending}
             onClick={() => refresh.mutate()}
@@ -94,7 +100,7 @@ export function ModelsCard({
             {refresh.isPending ? (
               <Spinner data-icon="inline-start" />
             ) : (
-              <RefreshCwIcon data-icon="inline-start" />
+              <RefreshIcon data-icon="inline-start" />
             )}
             Refresh
           </Button>
@@ -111,7 +117,7 @@ export function ModelsCard({
             {list && <Status list={list} count={list.data.length} />}
             {list?.error && (
               <Alert>
-                <TriangleAlertIcon />
+                <AlertTriangleIcon />
                 <AlertDescription>
                   Could not refresh the list: {list.error}
                   {list.data.length > 0 && " Showing the previous list."}
@@ -210,7 +216,7 @@ export function ModelsCard({
                     Showing {formatInt(shown)} of {formatInt(matches.length)}
                     {search.trim() ? " matches" : ""}
                   </span>
-                  <Button size="sm" variant="outline" onClick={() => setShown((n) => n + PAGE)}>
+                  <Button size="sm" variant="secondary" onClick={() => setShown((n) => n + PAGE)}>
                     Show more
                   </Button>
                 </div>

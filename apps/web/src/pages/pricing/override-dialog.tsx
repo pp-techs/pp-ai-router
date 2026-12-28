@@ -87,7 +87,7 @@ function OverrideForm({
       </div>
       <FormError error={save.error} />
       <DialogFooter>
-        <Button type="button" variant="outline" onClick={() => modal.resolve(false)}>
+        <Button type="button" variant="secondary" onClick={() => modal.resolve(false)}>
           Cancel
         </Button>
         <Button type="submit" disabled={save.isPending}>

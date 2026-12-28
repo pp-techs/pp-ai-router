@@ -1,4 +1,10 @@
-import { BadgeDollarSignIcon, NetworkIcon, PencilIcon, PlayIcon, Trash2Icon } from "lucide-react";
+import {
+  DollarCircleIcon,
+  NetworkIcon,
+  PencilIcon,
+  PlayIcon,
+  TrashIcon,
+} from "@pp-techs/bb-ui/icons";
 import { RowActions } from "@/components/row-actions";
 import { StatusBadge } from "@/components/status-badge";
 import { Spinner } from "@pp-techs/bb-ui/components/spinner";
@@ -207,7 +213,7 @@ export function ModelTable({
                       },
                       {
                         label: "Set price…",
-                        icon: BadgeDollarSignIcon,
+                        icon: DollarCircleIcon,
                         onSelect: () => onSetPrice(row),
                       },
                       {
@@ -226,7 +232,7 @@ export function ModelTable({
                           },
                           {
                             label: "Delete custom model",
-                            icon: Trash2Icon,
+                            icon: TrashIcon,
                             destructive: true,
                             onSelect: () => onDelete(row),
                           },

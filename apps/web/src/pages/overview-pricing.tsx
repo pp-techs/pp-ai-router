@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { TagsIcon } from "lucide-react";
+import { TagsIcon } from "@pp-techs/bb-ui/icons";
 import { api } from "@/api/client";
 import { useOpenSettings } from "@/components/settings/settings-link";
 import { qk } from "@/api/queries";

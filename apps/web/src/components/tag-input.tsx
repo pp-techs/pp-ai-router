@@ -1,4 +1,4 @@
-import { XIcon } from "lucide-react";
+import { XIcon } from "@pp-techs/bb-ui/icons";
 import { useId, useRef, useState, type ClipboardEvent, type KeyboardEvent } from "react";
 import { Field, FieldDescription } from "@pp-techs/bb-ui/components/field";
 import { Label } from "@pp-techs/bb-ui/components/label";
@@ -61,13 +61,13 @@ export function TagInput({
     <Field>
       <Label htmlFor={id}>{label}</Label>
       <div
-        className="flex min-h-8 w-full cursor-text flex-wrap items-center gap-1 rounded-2xl border border-transparent bg-input/50 px-1.5 py-1 text-sm transition-[color,box-shadow] duration-200 focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/30"
+        className="flex min-h-8 w-full cursor-text flex-wrap items-center gap-1 rounded-md border border-transparent bg-input px-1.5 py-1 text-sm transition-[color,box-shadow] duration-200 focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/30"
         onClick={() => input.current?.focus()}
       >
         {[...new Set(value)].map((tag) => (
           <span
             key={tag}
-            className="flex h-5.25 max-w-full items-center gap-1 rounded-2xl bg-input pr-0.5 pl-2 font-mono text-xs font-medium text-foreground dark:bg-input/60"
+            className="flex h-5.25 max-w-full items-center gap-1 rounded-sm bg-raised pr-0.5 pl-2 font-mono text-xs font-medium text-foreground"
           >
             <span className="truncate">{tag}</span>
             <button

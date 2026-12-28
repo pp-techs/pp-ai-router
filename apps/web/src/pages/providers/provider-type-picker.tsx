@@ -1,4 +1,4 @@
-import { SearchIcon } from "lucide-react";
+import { SearchIcon } from "@pp-techs/bb-ui/icons";
 import type { ProviderType } from "@/api/types";
 import { ProviderLogo } from "@/components/provider-logo";
 import {
@@ -60,7 +60,7 @@ export function ProviderTypePicker({
                   key={t.type}
                   type="button"
                   onClick={() => onPick(t)}
-                  className="flex min-w-0 items-center gap-2 rounded-2xl border p-2 text-left outline-none hover:bg-muted focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30"
+                  className="flex min-w-0 items-center gap-2 rounded-md border p-2 text-left outline-none hover:bg-muted focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30"
                 >
                   <ProviderLogo type={t.type} />
                   <span className="line-clamp-2 text-xs leading-tight font-medium">{t.label}</span>

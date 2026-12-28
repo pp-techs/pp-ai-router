@@ -1,15 +1,15 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  AlertTriangleIcon,
   BoxesIcon,
   ChevronDownIcon,
   ChevronRightIcon,
   PlayIcon,
   PlusIcon,
-  RefreshCwIcon,
+  RefreshIcon,
   SearchIcon,
   SquareIcon,
-  TriangleAlertIcon,
-} from "lucide-react";
+} from "@pp-techs/bb-ui/icons";
 import { useState } from "react";
 import { api } from "@/api/client";
 import { qk, useAction } from "@/api/queries";
@@ -74,7 +74,7 @@ function ShowMore({ shown, total, onMore }: { shown: number; total: number; onMo
       <span className="text-xs text-muted-foreground">
         Showing {formatInt(shown)} of {formatInt(total)}
       </span>
-      <Button size="sm" variant="outline" onClick={onMore}>
+      <Button size="sm" variant="secondary" onClick={onMore}>
         Show more
       </Button>
     </div>
@@ -214,7 +214,7 @@ function Results({
                 <span className="flex items-center gap-2">
                   <button
                     type="button"
-                    className="flex items-center gap-1.5 rounded-xl border border-transparent outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30"
+                    className="flex items-center gap-1.5 rounded-md border border-transparent outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30"
                     aria-expanded={!isCollapsed}
                     aria-label={`${isCollapsed ? "Expand" : "Collapse"} ${group.provider}`}
                     onClick={() => toggleCollapsed(group.provider)}
@@ -234,13 +234,13 @@ function Results({
               description={describeGroup(full)}
               actions={
                 <>
-                  <Button size="sm" variant="outline" onClick={() => onAddModel(group.provider)}>
+                  <Button size="sm" variant="secondary" onClick={() => onAddModel(group.provider)}>
                     <PlusIcon data-icon="inline-start" />
                     Add model
                   </Button>
                   <Button
                     size="sm"
-                    variant="outline"
+                    variant="secondary"
                     disabled={rowProps.testBusy || testable.length === 0}
                     onClick={() => onTestRows(testable)}
                   >
@@ -250,7 +250,7 @@ function Results({
                   {group.data.some((m) => m.enabled) && (
                     <Button
                       size="sm"
-                      variant="outline"
+                      variant="secondary"
                       disabled={busy}
                       onClick={() => onBulk(group.provider, false, bulkIds)}
                     >
@@ -260,7 +260,7 @@ function Results({
                   {group.data.some((m) => !m.enabled) && (
                     <Button
                       size="sm"
-                      variant="outline"
+                      variant="secondary"
                       disabled={busy}
                       onClick={() => onBulk(group.provider, true, bulkIds)}
                     >
@@ -270,7 +270,7 @@ function Results({
                   {group.source !== "static" && (
                     <Button
                       size="sm"
-                      variant="outline"
+                      variant="secondary"
                       disabled={isRefreshing}
                       aria-label={`Refresh ${group.provider} models`}
                       onClick={() => onRefresh(group.provider)}
@@ -278,7 +278,7 @@ function Results({
                       {isRefreshing ? (
                         <Spinner data-icon="inline-start" />
                       ) : (
-                        <RefreshCwIcon data-icon="inline-start" />
+                        <RefreshIcon data-icon="inline-start" />
                       )}
                       Refresh
                     </Button>
@@ -289,7 +289,7 @@ function Results({
               {full.error && (
                 <div className="border-b border-border p-4">
                   <Alert>
-                    <TriangleAlertIcon />
+                    <AlertTriangleIcon />
                     <AlertDescription>
                       Could not refresh the list: {full.error}
                       {full.data.length > 0 && " Showing the previous list."}
@@ -483,7 +483,6 @@ export function ModelsTab() {
           options={STATUS_OPTIONS}
         />
         <ToggleGroup
-          variant="outline"
           aria-label="Group models"
           value={[grouping]}
           onValueChange={([next]) => next && setGrouping(next as Grouping)}
@@ -492,7 +491,7 @@ export function ModelsTab() {
           <ToggleGroupItem value="flat">Flat list</ToggleGroupItem>
         </ToggleGroup>
         <Button
-          variant="outline"
+          variant="secondary"
           onClick={() => addModel(null)}
           disabled={providerNames.length === 0}
         >
@@ -504,14 +503,14 @@ export function ModelsTab() {
             <span className="text-xs text-muted-foreground tabular-nums">
               Testing {tests.run.done} / {tests.run.total}
             </span>
-            <Button variant="outline" onClick={tests.stop}>
+            <Button variant="secondary" onClick={tests.stop}>
               <SquareIcon data-icon="inline-start" />
               Stop
             </Button>
           </>
         ) : (
           <Button
-            variant="outline"
+            variant="secondary"
             disabled={testable.length === 0}
             onClick={() => runTests(testable)}
           >

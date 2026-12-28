@@ -1,5 +1,5 @@
 import { createModal } from "@buiducnhat/better-modal";
-import { ArrowDownIcon, ArrowUpIcon, PlusIcon, Trash2Icon } from "lucide-react";
+import { ArrowDownIcon, ArrowUpIcon, PlusIcon, TrashIcon } from "@pp-techs/bb-ui/icons";
 import { useState } from "react";
 import { api } from "@/api/client";
 import { qk, useAction } from "@/api/queries";
@@ -75,7 +75,7 @@ function AliasForm({
         {targets.map((t, i) => (
           <div
             key={i}
-            className="grid grid-cols-1 gap-2 rounded-2xl border border-border bg-muted/30 p-2 sm:grid-cols-[5rem_minmax(0,1fr)_minmax(0,1.4fr)_auto] sm:items-center"
+            className="grid grid-cols-1 gap-2 rounded-md border border-border p-2 sm:grid-cols-[5rem_minmax(0,1fr)_minmax(0,1.4fr)_auto] sm:items-center"
           >
             <StatusBadge tone={i === 0 ? "accent" : "neutral"}>
               {i === 0 ? "primary" : `fallback ${i}`}
@@ -128,7 +128,7 @@ function AliasForm({
                 disabled={targets.length === 1}
                 onClick={() => setTargets((l) => l.filter((_, j) => j !== i))}
               >
-                <Trash2Icon />
+                <TrashIcon />
               </Button>
             </div>
           </div>
@@ -151,7 +151,7 @@ function AliasForm({
 
       <FormError error={save.error} />
       <DialogFooter>
-        <Button type="button" variant="outline" onClick={() => modal.resolve(false)}>
+        <Button type="button" variant="secondary" onClick={() => modal.resolve(false)}>
           Cancel
         </Button>
         <Button type="submit" disabled={save.isPending}>

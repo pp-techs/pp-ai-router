@@ -3,12 +3,12 @@ import { qk, useAction } from "@/api/queries";
 import type { Credential } from "@/api/types";
 import {
   HeartPulseIcon,
-  KeyRoundIcon,
+  KeyIcon,
   PencilIcon,
   PowerIcon,
   PowerOffIcon,
-  Trash2Icon,
-} from "lucide-react";
+  TrashIcon,
+} from "@pp-techs/bb-ui/icons";
 import { ConfirmModal } from "@/components/confirm-modal";
 import { RowActions } from "@/components/row-actions";
 import { StatusBadge, type Tone } from "@/components/status-badge";
@@ -132,7 +132,7 @@ export function CredentialsTable({ credentials }: { credentials: Credential[] })
                       },
                       c.kind === "api_key" && {
                         label: "Replace secret",
-                        icon: KeyRoundIcon,
+                        icon: KeyIcon,
                         onSelect: () => void ReplaceSecretModal.show({ credential: c }),
                       },
                       {
@@ -144,7 +144,7 @@ export function CredentialsTable({ credentials }: { credentials: Credential[] })
                     [
                       {
                         label: "Delete",
-                        icon: Trash2Icon,
+                        icon: TrashIcon,
                         destructive: true,
                         onSelect: () =>
                           void ConfirmModal.show({

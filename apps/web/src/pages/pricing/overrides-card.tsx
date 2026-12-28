@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { PencilIcon, PlusIcon, TagIcon, Trash2Icon } from "lucide-react";
+import { PencilIcon, PlusIcon, TagIcon, TrashIcon } from "@pp-techs/bb-ui/icons";
 import { api } from "@/api/client";
 import { qk, useAction } from "@/api/queries";
 import type { Price } from "@/api/types";
@@ -63,7 +63,7 @@ export function OverridesCard({
               [
                 {
                   label: "Delete",
-                  icon: Trash2Icon,
+                  icon: TrashIcon,
                   destructive: true,
                   onSelect: () =>
                     void ConfirmModal.show({

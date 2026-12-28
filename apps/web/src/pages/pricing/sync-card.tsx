@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { CoinsIcon, RefreshCwIcon } from "lucide-react";
+import { CoinsIcon, RefreshIcon } from "@pp-techs/bb-ui/icons";
 import { api } from "@/api/client";
 import { qk, useAction } from "@/api/queries";
 import type { PricingSyncResult } from "@/api/types";
@@ -41,11 +41,11 @@ export function PricingSyncCard() {
   });
 
   const syncButton = (
-    <Button variant="outline" size="sm" disabled={sync.isPending} onClick={() => sync.mutate()}>
+    <Button variant="secondary" size="sm" disabled={sync.isPending} onClick={() => sync.mutate()}>
       {sync.isPending ? (
         <Spinner data-icon="inline-start" />
       ) : (
-        <RefreshCwIcon data-icon="inline-start" />
+        <RefreshIcon data-icon="inline-start" />
       )}
       Sync now
     </Button>

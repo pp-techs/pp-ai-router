@@ -79,7 +79,7 @@ function AddCredentialForm({
       <CredentialFields draft={draft} onChange={(patch) => setDraft((d) => ({ ...d, ...patch }))} />
       <FormError error={create.error} />
       <DialogFooter>
-        <Button type="button" variant="outline" onClick={onCancel}>
+        <Button type="button" variant="secondary" onClick={onCancel}>
           Cancel
         </Button>
         <Button type="submit" disabled={create.isPending}>
@@ -135,7 +135,7 @@ function EditCredentialForm({
       <CredentialFields draft={draft} onChange={(patch) => setDraft((d) => ({ ...d, ...patch }))} />
       <FormError error={update.error} />
       <DialogFooter>
-        <Button type="button" variant="outline" onClick={onCancel}>
+        <Button type="button" variant="secondary" onClick={onCancel}>
           Cancel
         </Button>
         <Button type="submit" disabled={update.isPending}>
@@ -201,7 +201,7 @@ function ReplaceSecretForm({
       </FormField>
       <FormError error={replace.error} />
       <DialogFooter>
-        <Button type="button" variant="outline" onClick={onCancel}>
+        <Button type="button" variant="secondary" onClick={onCancel}>
           Cancel
         </Button>
         <Button type="submit" disabled={replace.isPending}>

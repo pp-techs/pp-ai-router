@@ -1,4 +1,4 @@
-import { ServerIcon } from "lucide-react";
+import { ServerIcon } from "@pp-techs/bb-ui/icons";
 import { cn } from "@pp-techs/bb-ui/lib/utils";
 
 // Brand marks from https://thesvg.org (see assets/providers/README.md), one file per provider type.
@@ -18,7 +18,7 @@ export function ProviderLogo({ type, className }: { type: string; className?: st
     <span
       aria-hidden
       className={cn(
-        "inline-flex size-7 shrink-0 items-center justify-center rounded-xl border bg-white p-0.5",
+        "inline-flex size-7 shrink-0 items-center justify-center rounded-md border bg-white p-0.5",
         className,
       )}
     >

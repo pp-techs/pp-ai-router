@@ -1,4 +1,4 @@
-import type { LucideIcon } from "lucide-react";
+import type { IconComponent } from "@/lib/icon";
 import type { ComponentProps, ReactNode } from "react";
 import {
   Card,
@@ -59,7 +59,7 @@ export function Stat({
   label: string;
   value: ReactNode;
   hint?: ReactNode;
-  icon?: LucideIcon;
+  icon?: IconComponent;
 }) {
   return (
     <Card size="sm">

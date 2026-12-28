@@ -1,4 +1,4 @@
-import { FilterXIcon, SearchIcon } from "lucide-react";
+import { FilterXIcon, SearchIcon } from "@pp-techs/bb-ui/icons";
 import { useEffect, useState } from "react";
 import type { Provider, UsageQuery, UsageStatus, VirtualKey } from "@/api/types";
 import { FormField } from "@/components/form-field";
@@ -68,7 +68,7 @@ export function UsageFilterBar({
       description="Narrow the activity chart, summary and ledger together."
       actions={
         active && (
-          <Button variant="outline" size="sm" onClick={() => onChange({})}>
+          <Button variant="secondary" size="sm" onClick={() => onChange({})}>
             <FilterXIcon aria-hidden />
             Clear filters
           </Button>

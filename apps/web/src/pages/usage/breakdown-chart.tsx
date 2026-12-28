@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { ChartColumnIcon } from "lucide-react";
+import { ChartIcon } from "@pp-techs/bb-ui/icons";
 import { useState } from "react";
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
 import { qk } from "@/api/queries";
@@ -90,7 +90,6 @@ export function BreakdownChart({
         <>
           {source.groups.length > 1 && (
             <ToggleGroup
-              variant="outline"
               size="sm"
               aria-label="Group by"
               value={[group]}
@@ -106,7 +105,6 @@ export function BreakdownChart({
             </ToggleGroup>
           )}
           <ToggleGroup
-            variant="outline"
             size="sm"
             aria-label="Metric"
             value={[metric]}
@@ -124,7 +122,7 @@ export function BreakdownChart({
       <QueryBoundary
         query={data}
         isEmpty={(d) => d.summary.length === 0}
-        empty={<EmptyState icon={ChartColumnIcon} title="No usage in this period" />}
+        empty={<EmptyState icon={ChartIcon} title="No usage in this period" />}
       >
         {(d) => {
           const top = topGroups(d.summary, metric);
@@ -223,7 +221,7 @@ export function BreakdownChart({
                           </span>
                         </span>
                       </div>
-                      <div className="h-1.5 overflow-hidden rounded-full bg-muted">
+                      <div className="h-1.5 overflow-hidden rounded-full bg-border">
                         <div
                           className="h-full rounded-full"
                           style={{

@@ -65,7 +65,7 @@ function ConfirmBody({
       <div className="text-muted-foreground">{message}</div>
       <FormError error={error} />
       <DialogFooter>
-        <Button variant="outline" autoFocus onClick={onCancel}>
+        <Button variant="secondary" autoFocus onClick={onCancel}>
           Cancel
         </Button>
         <Button

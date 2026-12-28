@@ -1,5 +1,5 @@
 import { createModal } from "@buiducnhat/better-modal";
-import { TriangleAlertIcon } from "lucide-react";
+import { AlertTriangleIcon } from "@pp-techs/bb-ui/icons";
 import type { CreatedKey } from "@/api/types";
 import { CopyButton } from "@/components/copy-button";
 import { ModalDialog } from "@/components/modal-dialog";
@@ -20,12 +20,12 @@ export const CreatedKeyModal = createModal<Props, void>(
       persistent
     >
       <Alert>
-        <TriangleAlertIcon />
+        <AlertTriangleIcon />
         <AlertDescription>
           Copy this key now. It is shown only once and cannot be recovered later.
         </AlertDescription>
       </Alert>
-      <div className="flex items-start gap-2 rounded-2xl border border-border bg-muted p-3">
+      <div className="flex items-start gap-2 rounded-md border border-border p-3">
         <code className="min-w-0 flex-1 font-mono text-xs break-all select-all">{created.key}</code>
         <CopyButton text={created.key} />
       </div>

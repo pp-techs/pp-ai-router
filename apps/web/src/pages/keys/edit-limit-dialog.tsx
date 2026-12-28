@@ -38,7 +38,7 @@ function EditLimitForm({ limit, onDone }: { limit: Limit; onDone: (saved: boolea
       </p>
       <FormError error={problem ?? save.error} />
       <DialogFooter>
-        <Button type="button" variant="outline" onClick={() => onDone(false)}>
+        <Button type="button" variant="secondary" onClick={() => onDone(false)}>
           Cancel
         </Button>
         <Button type="submit" disabled={save.isPending}>

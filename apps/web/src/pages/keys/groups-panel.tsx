@@ -3,10 +3,10 @@ import {
   MinusCircleIcon,
   PencilIcon,
   PlusIcon,
-  SlidersHorizontalIcon,
-  Trash2Icon,
+  SlidersIcon,
+  TrashIcon,
   UsersIcon,
-} from "lucide-react";
+} from "@pp-techs/bb-ui/icons";
 import { api } from "@/api/client";
 import { qk, useAction } from "@/api/queries";
 import type { KeyGroup, Limit, VirtualKey } from "@/api/types";
@@ -128,7 +128,7 @@ function GroupRow({ group, keys, now }: { group: KeyGroup; keys: VirtualKey[]; n
               },
               group.limits.length > 0 && {
                 label: "Edit limit",
-                icon: SlidersHorizontalIcon,
+                icon: SlidersIcon,
                 items: group.limits.map((limit) => ({
                   label: limitTitle(limit),
                   onSelect: () => void EditLimitModal.show({ limit }),
@@ -147,7 +147,7 @@ function GroupRow({ group, keys, now }: { group: KeyGroup; keys: VirtualKey[]; n
             [
               {
                 label: "Delete",
-                icon: Trash2Icon,
+                icon: TrashIcon,
                 destructive: true,
                 onSelect: () =>
                   void ConfirmModal.show({
@@ -180,7 +180,7 @@ export function GroupsPanel({ keys }: { keys: VirtualKey[] }) {
       title="Key groups"
       description="Group keys to limit them together: a limit is either one pool shared by all keys or applies to each key separately."
       actions={
-        <Button variant="outline" size="sm" onClick={create}>
+        <Button variant="secondary" size="sm" onClick={create}>
           <PlusIcon data-icon="inline-start" />
           Create group
         </Button>

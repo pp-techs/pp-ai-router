@@ -5,10 +5,10 @@ import {
   PowerIcon,
   PowerOffIcon,
   RotateCwIcon,
-  SlidersHorizontalIcon,
+  SlidersIcon,
+  TrashIcon,
   UsersIcon,
-  Trash2Icon,
-} from "lucide-react";
+} from "@pp-techs/bb-ui/icons";
 import { api } from "@/api/client";
 import { qk, useAction } from "@/api/queries";
 import type { KeyGroup, Limit, VirtualKey } from "@/api/types";
@@ -119,7 +119,7 @@ function KeyRow({
               </ul>
             )}
             {apiKey.group_limits.length > 0 && (
-              <div className="grid gap-2 rounded-2xl border border-dashed border-border bg-muted/30 p-2">
+              <div className="grid gap-2 rounded-md border border-dashed border-border p-2">
                 <p className="text-xs font-medium text-muted-foreground">From group {groupName}</p>
                 <ul className="grid gap-3">
                   {apiKey.group_limits.map((limit) => (
@@ -151,7 +151,7 @@ function KeyRow({
               { label: "Add limit", icon: PlusIcon, onSelect: onAddLimit },
               apiKey.limits.length > 0 && {
                 label: "Edit limit",
-                icon: SlidersHorizontalIcon,
+                icon: SlidersIcon,
                 items: apiKey.limits.map((limit) => ({
                   label: limitTitle(limit),
                   onSelect: () => void EditLimitModal.show({ limit }),
@@ -186,7 +186,7 @@ function KeyRow({
                 onSelect: () => toggle.mutate(),
               },
             ],
-            [{ label: "Delete", icon: Trash2Icon, destructive: true, onSelect: onDelete }],
+            [{ label: "Delete", icon: TrashIcon, destructive: true, onSelect: onDelete }],
           ]}
         />
       </TableCell>

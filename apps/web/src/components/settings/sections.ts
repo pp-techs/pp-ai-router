@@ -1,11 +1,12 @@
-import { CoinsIcon, PaintbrushIcon, UserIcon, type LucideIcon } from "lucide-react";
+import { CoinsIcon, PaintbrushIcon, UserIcon } from "@pp-techs/bb-ui/icons";
+import type { IconComponent } from "@/lib/icon";
 
 export const SETTINGS_SECTIONS = ["pricing", "appearance", "account"] as const;
 export type SettingsSection = (typeof SETTINGS_SECTIONS)[number];
 
 export const SECTION_META: Record<
   SettingsSection,
-  { label: string; description: string; icon: LucideIcon }
+  { label: string; description: string; icon: IconComponent }
 > = {
   pricing: {
     label: "Pricing",

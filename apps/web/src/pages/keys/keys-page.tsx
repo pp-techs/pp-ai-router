@@ -1,4 +1,4 @@
-import { KeyRoundIcon, PlusIcon } from "lucide-react";
+import { KeyIcon, PlusIcon } from "@pp-techs/bb-ui/icons";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/api/client";
 import { qk, useAction } from "@/api/queries";
@@ -77,7 +77,7 @@ export function KeysPage() {
               <Panel>
                 <EmptyState
                   title="No API keys yet"
-                  icon={KeyRoundIcon}
+                  icon={KeyIcon}
                   action={
                     <Button onClick={() => void createKey()}>
                       <PlusIcon data-icon="inline-start" />

@@ -93,7 +93,7 @@ function OAuthBody({
       />
       <FormError error={begin.error} />
       <DialogFooter>
-        <Button type="button" variant="outline" onClick={onCancel}>
+        <Button type="button" variant="secondary" onClick={onCancel}>
           Cancel
         </Button>
         <Button type="submit" disabled={begin.isPending}>
@@ -170,7 +170,7 @@ function DeviceFlow({
         </li>
         <li>Enter this code and approve the sign-in:</li>
       </ol>
-      <div className="flex items-center justify-center gap-3 rounded-2xl bg-muted py-5">
+      <div className="flex items-center justify-center gap-3 rounded-md bg-muted py-5">
         <code className="font-mono text-2xl font-medium tracking-widest select-all">
           {start.user_code}
         </code>
@@ -242,7 +242,7 @@ function PasteFlow({
       </FormField>
       <FormError error={complete.error} />
       <DialogFooter>
-        <Button type="button" variant="outline" onClick={onRestart}>
+        <Button type="button" variant="secondary" onClick={onRestart}>
           Start over
         </Button>
         <Button type="submit" disabled={complete.isPending}>

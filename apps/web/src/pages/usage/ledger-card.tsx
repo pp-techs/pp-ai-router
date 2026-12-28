@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { ScrollTextIcon } from "lucide-react";
+import { ScrollIcon } from "@pp-techs/bb-ui/icons";
 import { useState } from "react";
 import { qk } from "@/api/queries";
 import type { LedgerEvent, UsageQuery, UsageStatus, VirtualKey } from "@/api/types";
@@ -125,7 +125,7 @@ export function UsageLedgerCard({
         isEmpty={(list) => list.length === 0}
         empty={
           <EmptyState
-            icon={ScrollTextIcon}
+            icon={ScrollIcon}
             title={hasFilter ? "No events match these filters" : "No usage in this period"}
           >
             {!hasFilter &&
@@ -165,7 +165,7 @@ export function UsageLedgerCard({
 
       <div className="flex items-center justify-between gap-3 border-t border-border px-4 py-3">
         <Button
-          variant="outline"
+          variant="secondary"
           size="sm"
           disabled={cursors.length === 1}
           onClick={() => setPaging({ key: filterKey, cursors: cursors.slice(0, -1) })}
@@ -174,7 +174,7 @@ export function UsageLedgerCard({
         </Button>
         <span className="text-xs text-muted-foreground">Page {cursors.length}</span>
         <Button
-          variant="outline"
+          variant="secondary"
           size="sm"
           disabled={rows.length < PAGE_SIZE}
           onClick={() =>
