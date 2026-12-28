@@ -1,5 +1,11 @@
 # web
 
+## 0.39.0
+
+### Minor Changes
+
+- 6667ae1: A lighter look for the admin UI with bb-ui 0.8: white cards with a fine edge, filled quiet buttons and fields, softer hints, rounder corners, and PP's own icons.
+
 ## 0.38.3
 
 ### Patch Changes
