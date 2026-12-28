@@ -1,4 +1,4 @@
-import { ServerOffIcon } from "lucide-react";
+import { ServerOffIcon } from "@pp-techs/bb-ui/icons";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/api/client";
 import { qk } from "@/api/queries";

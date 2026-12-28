@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { GaugeIcon, RefreshCwIcon } from "lucide-react";
+import { GaugeIcon, RefreshIcon } from "@pp-techs/bb-ui/icons";
 import { api } from "@/api/client";
 import { qk, useAction } from "@/api/queries";
 import type { AccountQuota, Provider, QuotaWindow } from "@/api/types";
@@ -87,7 +87,7 @@ export function QuotaCard({ provider }: { provider: Provider }) {
       flush
       actions={
         <Button
-          variant="outline"
+          variant="secondary"
           size="sm"
           disabled={refresh.isPending}
           onClick={() => refresh.mutate()}
@@ -95,7 +95,7 @@ export function QuotaCard({ provider }: { provider: Provider }) {
           {refresh.isPending ? (
             <Spinner data-icon="inline-start" />
           ) : (
-            <RefreshCwIcon data-icon="inline-start" />
+            <RefreshIcon data-icon="inline-start" />
           )}
           Refresh
         </Button>

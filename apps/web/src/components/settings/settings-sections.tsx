@@ -1,4 +1,4 @@
-import { LogOutIcon } from "lucide-react";
+import { LogOutIcon } from "@pp-techs/bb-ui/icons";
 import { auth } from "@/api/http";
 import { OverrideModal } from "@/pages/pricing/override-dialog";
 import { OverridesCard } from "@/pages/pricing/overrides-card";
@@ -46,7 +46,7 @@ export function AccountSection() {
           forgets it.
         </FieldDescription>
         <div>
-          <Button variant="outline" onClick={auth.clear}>
+          <Button variant="secondary" onClick={auth.clear}>
             <LogOutIcon data-icon="inline-start" />
             Sign out
           </Button>

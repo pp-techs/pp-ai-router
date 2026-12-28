@@ -5,8 +5,8 @@ import {
   PowerOffIcon,
   SearchIcon,
   ServerIcon,
-  Trash2Icon,
-} from "lucide-react";
+  TrashIcon,
+} from "@pp-techs/bb-ui/icons";
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { api } from "@/api/client";
@@ -131,7 +131,7 @@ export function ProvidersPage() {
                         </TableCell>
                         <TableCell>
                           <span
-                            className="inline-block max-w-64 truncate rounded-2xl bg-muted px-2 py-0.5 align-middle font-mono text-xs text-muted-foreground"
+                            className="inline-block max-w-64 truncate rounded-sm bg-muted px-2 py-0.5 align-middle font-mono text-xs text-muted-foreground"
                             title={p.base_url}
                           >
                             {p.base_url}
@@ -168,7 +168,7 @@ export function ProvidersPage() {
                               [
                                 {
                                   label: "Delete",
-                                  icon: Trash2Icon,
+                                  icon: TrashIcon,
                                   destructive: true,
                                   onSelect: () =>
                                     void ConfirmModal.show({

@@ -1,13 +1,13 @@
 import {
   ActivityIcon,
-  CircleDollarSignIcon,
+  AlertTriangleIcon,
   DatabaseZapIcon,
+  DollarCircleIcon,
   GaugeIcon,
   TimerIcon,
   TrendingUpIcon,
-  TriangleAlertIcon,
-  WholeWordIcon,
-} from "lucide-react";
+  TypeIcon,
+} from "@pp-techs/bb-ui/icons";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/api/client";
 import { qk } from "@/api/queries";
@@ -63,7 +63,7 @@ export function OverviewStats() {
       />
       <Stat
         label="Cost"
-        icon={CircleDollarSignIcon}
+        icon={DollarCircleIcon}
         value={t ? formatUsd(t.cost_usd) : dash}
         hint={
           t && t.unpriced_requests > 0
@@ -81,7 +81,7 @@ export function OverviewStats() {
       />
       <Stat
         label="Tokens"
-        icon={WholeWordIcon}
+        icon={TypeIcon}
         value={t ? formatInt(t.input_tokens + t.output_tokens) : dash}
         hint={
           t
@@ -93,7 +93,7 @@ export function OverviewStats() {
       />
       <Stat
         label="Error rate"
-        icon={TriangleAlertIcon}
+        icon={AlertTriangleIcon}
         value={t ? formatPercent(errorRate(t)) : dash}
         hint={
           t

@@ -5,7 +5,7 @@ export function BrandMark({ className }: { className?: string }) {
   return (
     <span
       className={cn(
-        "grid size-8 shrink-0 place-items-center rounded-2xl bg-foreground text-background",
+        "grid size-8 shrink-0 place-items-center rounded-md bg-foreground text-background",
         className,
       )}
     >

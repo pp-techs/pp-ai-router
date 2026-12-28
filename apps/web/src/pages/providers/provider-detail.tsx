@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { KeyRoundIcon, LogInIcon, PlusIcon } from "lucide-react";
+import { KeyIcon, LogInIcon, PlusIcon } from "@pp-techs/bb-ui/icons";
 import type { ReactNode } from "react";
 import { useNavigate, useParams } from "@tanstack/react-router";
 import { api } from "@/api/client";
@@ -82,10 +82,10 @@ function ProviderView({ provider, providers }: { provider: Provider; providers: 
         description={type?.label ?? provider.type}
         actions={
           <>
-            <Button variant="outline" onClick={() => void EditProviderModal.show({ provider })}>
+            <Button variant="secondary" onClick={() => void EditProviderModal.show({ provider })}>
               Edit settings
             </Button>
-            <Button variant="outline" disabled={toggle.isPending} onClick={() => toggle.mutate()}>
+            <Button variant="secondary" disabled={toggle.isPending} onClick={() => toggle.mutate()}>
               {toggle.isPending && <Spinner data-icon="inline-start" />}
               {provider.enabled ? "Disable" : "Enable"}
             </Button>
@@ -137,7 +137,7 @@ function ProviderView({ provider, providers }: { provider: Provider; providers: 
             {provider.oauth && (
               <Button
                 size="sm"
-                variant="outline"
+                variant="secondary"
                 onClick={() =>
                   void OAuthModal.show({
                     provider,
@@ -165,7 +165,7 @@ function ProviderView({ provider, providers }: { provider: Provider; providers: 
           empty={
             <EmptyState
               title="No credentials"
-              icon={KeyRoundIcon}
+              icon={KeyIcon}
               action={
                 <Button onClick={() => void AddCredentialModal.show({ providerId: provider.id })}>
                   <PlusIcon data-icon="inline-start" />

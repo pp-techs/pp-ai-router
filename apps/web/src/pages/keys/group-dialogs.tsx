@@ -1,5 +1,5 @@
 import { createModal } from "@buiducnhat/better-modal";
-import { PlusIcon } from "lucide-react";
+import { PlusIcon } from "@pp-techs/bb-ui/icons";
 import { useState, type FormEvent } from "react";
 import { api } from "@/api/client";
 import { qk, useAction } from "@/api/queries";
@@ -74,7 +74,7 @@ function CreateGroupForm({ onDone }: { onDone: (created: boolean) => void }) {
           </p>
         )}
         {limits.map((draft, i) => (
-          <div key={i} className="grid gap-2 rounded-2xl border border-border bg-muted/40 p-3">
+          <div key={i} className="grid gap-2 rounded-md border border-border p-3">
             <LimitFields
               draft={draft}
               onChange={(patch) => {
@@ -102,7 +102,7 @@ function CreateGroupForm({ onDone }: { onDone: (created: boolean) => void }) {
           <Button
             type="button"
             size="sm"
-            variant="outline"
+            variant="secondary"
             disabled={limits.length >= 20}
             onClick={() => setLimits((l) => [...l, emptyLimitDraft(true)])}
           >
@@ -113,7 +113,7 @@ function CreateGroupForm({ onDone }: { onDone: (created: boolean) => void }) {
       </FieldSet>
       <FormError error={create.error} />
       <DialogFooter>
-        <Button type="button" variant="outline" onClick={() => onDone(false)}>
+        <Button type="button" variant="secondary" onClick={() => onDone(false)}>
           Cancel
         </Button>
         <Button type="submit" disabled={create.isPending}>
@@ -175,7 +175,7 @@ function EditGroupForm({ group, onDone }: { group: KeyGroup; onDone: (saved: boo
       />
       <FormError error={save.error} />
       <DialogFooter>
-        <Button type="button" variant="outline" onClick={() => onDone(false)}>
+        <Button type="button" variant="secondary" onClick={() => onDone(false)}>
           Cancel
         </Button>
         <Button type="submit" disabled={save.isPending}>
@@ -221,7 +221,7 @@ function ManageKeysForm({ group, onDone }: { group: KeyGroup; onDone: (saved: bo
       <KeyPicker groupId={group.id} selected={keyIds} onChange={setKeyIds} />
       <FormError error={save.error} />
       <DialogFooter>
-        <Button type="button" variant="outline" onClick={() => onDone(false)}>
+        <Button type="button" variant="secondary" onClick={() => onDone(false)}>
           Cancel
         </Button>
         <Button type="submit" disabled={save.isPending}>

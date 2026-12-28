@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { ChartColumnIcon } from "lucide-react";
+import { ChartIcon } from "@pp-techs/bb-ui/icons";
 import { useState } from "react";
 import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from "recharts";
 import { qk } from "@/api/queries";
@@ -70,7 +70,6 @@ export function UsageChart({ range, query = {} }: { range: RangeKey; query?: Usa
       description={`${METRICS[metric].label} per ${bucketMs >= 86_400_000 ? "day" : bucketMs >= 3_600_000 ? `${bucketMs / 3_600_000}h` : "minute"}.`}
       actions={
         <ToggleGroup
-          variant="outline"
           size="sm"
           aria-label="Metric"
           value={[metric]}
@@ -87,7 +86,7 @@ export function UsageChart({ range, query = {} }: { range: RangeKey; query?: Usa
       <QueryBoundary
         query={timeline}
         isEmpty={(buckets) => buckets.every((b) => b.requests === 0)}
-        empty={<EmptyState icon={ChartColumnIcon} title="No usage in this period" />}
+        empty={<EmptyState icon={ChartIcon} title="No usage in this period" />}
       >
         {(buckets) => (
           <ChartContainer config={CONFIG} className="aspect-auto h-64 w-full">

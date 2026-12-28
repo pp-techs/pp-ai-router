@@ -46,7 +46,7 @@ function AddLimitForm({
       <LimitFields draft={draft} onChange={(patch) => setDraft((d) => ({ ...d, ...patch }))} />
       <FormError error={problem ?? add.error} />
       <DialogFooter>
-        <Button type="button" variant="outline" onClick={() => onDone(false)}>
+        <Button type="button" variant="secondary" onClick={() => onDone(false)}>
           Cancel
         </Button>
         <Button type="submit" disabled={add.isPending}>

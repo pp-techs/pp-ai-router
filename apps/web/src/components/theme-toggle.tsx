@@ -1,4 +1,4 @@
-import { MonitorIcon, MoonIcon, SunIcon } from "lucide-react";
+import { MonitorIcon, MoonIcon, SunIcon } from "@pp-techs/bb-ui/icons";
 import { ToggleGroup, ToggleGroupItem } from "@pp-techs/bb-ui/components/toggle-group";
 import { useTheme } from "next-themes";
 
@@ -16,7 +16,6 @@ export function ThemeToggle({ "aria-labelledby": labelledBy }: { "aria-labelledb
   const { theme = "system", setTheme } = useTheme();
   return (
     <ToggleGroup
-      variant="outline"
       aria-label={labelledBy ? undefined : "Theme"}
       aria-labelledby={labelledBy}
       value={[theme]}

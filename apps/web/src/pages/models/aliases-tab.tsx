@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { NetworkIcon, PencilIcon, PlusIcon, SearchIcon, Trash2Icon } from "lucide-react";
+import { NetworkIcon, PencilIcon, PlusIcon, SearchIcon, TrashIcon } from "@pp-techs/bb-ui/icons";
 import { useState } from "react";
 import { api } from "@/api/client";
 import { qk, useAction } from "@/api/queries";
@@ -41,7 +41,7 @@ function AliasTable({
 
   return (
     <>
-      <div className="relative border-b border-border bg-muted/30 p-4">
+      <div className="relative border-b border-border p-4">
         <SearchIcon
           aria-hidden
           className="pointer-events-none absolute top-1/2 left-7 size-4 -translate-y-1/2 text-muted-foreground"
@@ -111,7 +111,7 @@ function AliasTable({
                       [
                         {
                           label: "Delete",
-                          icon: Trash2Icon,
+                          icon: TrashIcon,
                           destructive: true,
                           onSelect: () => onDelete(a),
                         },

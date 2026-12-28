@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { CoinsIcon, SearchIcon, TagIcon } from "lucide-react";
+import { CoinsIcon, SearchIcon, TagIcon } from "@pp-techs/bb-ui/icons";
 import { useState, type FormEvent } from "react";
 import { api } from "@/api/client";
 import { ApiError } from "@/api/http";
@@ -31,7 +31,7 @@ function Lookup({ onOverride }: { onOverride: (price: Price) => void }) {
 
   return (
     <div className="border-b border-border">
-      <form onSubmit={submit} className="flex flex-wrap items-end gap-3 bg-muted/30 p-4">
+      <form onSubmit={submit} className="flex flex-wrap items-end gap-3 p-4">
         <FormField
           label="Look up the price billing uses for a model (overrides included)"
           className="min-w-64 flex-1"
@@ -42,7 +42,7 @@ function Lookup({ onOverride }: { onOverride: (price: Price) => void }) {
             onChange={(e) => setText(e.target.value)}
           />
         </FormField>
-        <Button type="submit" variant="outline" disabled={text.trim() === ""}>
+        <Button type="submit" variant="secondary" disabled={text.trim() === ""}>
           <SearchIcon data-icon="inline-start" />
           Look up
         </Button>

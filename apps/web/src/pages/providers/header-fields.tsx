@@ -1,4 +1,4 @@
-import { PlusIcon, Trash2Icon } from "lucide-react";
+import { PlusIcon, TrashIcon } from "@pp-techs/bb-ui/icons";
 import { Button } from "@pp-techs/bb-ui/components/button";
 import { FieldLegend, FieldSet } from "@pp-techs/bb-ui/components/field";
 import { Input } from "@pp-techs/bb-ui/components/input";
@@ -60,7 +60,7 @@ export function HeaderFields({
                 aria-label={`Remove header ${i + 1}`}
                 onClick={() => onChange(rows.filter((_, j) => j !== i))}
               >
-                <Trash2Icon />
+                <TrashIcon />
               </Button>
             </div>
           ))}
@@ -70,7 +70,7 @@ export function HeaderFields({
         <Button
           type="button"
           size="sm"
-          variant="outline"
+          variant="secondary"
           disabled={rows.length >= MAX_ROWS}
           onClick={() => onChange([...rows, emptyHeaderRow()])}
         >

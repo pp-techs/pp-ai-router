@@ -1,4 +1,5 @@
-import { MoreHorizontalIcon, type LucideIcon } from "lucide-react";
+import { MoreHorizontalIcon } from "@pp-techs/bb-ui/icons";
+import type { IconComponent } from "@/lib/icon";
 import { Fragment } from "react";
 import { Button } from "@pp-techs/bb-ui/components/button";
 import {
@@ -16,7 +17,7 @@ import {
 
 interface ActionBase {
   label: string;
-  icon?: LucideIcon;
+  icon?: IconComponent;
   disabled?: boolean;
 }
 

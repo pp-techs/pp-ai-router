@@ -1,5 +1,6 @@
 import type { UseQueryResult } from "@tanstack/react-query";
-import { InboxIcon, TriangleAlertIcon, type LucideIcon } from "lucide-react";
+import { AlertTriangleIcon, InboxIcon } from "@pp-techs/bb-ui/icons";
+import type { IconComponent } from "@/lib/icon";
 import type { ReactNode } from "react";
 import { Button } from "@pp-techs/bb-ui/components/button";
 import {
@@ -28,7 +29,7 @@ export function EmptyState({
   children,
 }: {
   title: string;
-  icon?: LucideIcon;
+  icon?: IconComponent;
   /** A call to action, usually a Button. */
   action?: ReactNode;
   children?: ReactNode;
@@ -52,14 +53,14 @@ export function ErrorState({ error, onRetry }: { error: Error; onRetry?: () => v
     <Empty role="alert">
       <EmptyHeader>
         <EmptyMedia variant="icon">
-          <TriangleAlertIcon className="text-destructive" />
+          <AlertTriangleIcon className="text-destructive" />
         </EmptyMedia>
         <EmptyTitle className="text-destructive">Something went wrong</EmptyTitle>
         <EmptyDescription>{error.message}</EmptyDescription>
       </EmptyHeader>
       {onRetry && (
         <EmptyContent>
-          <Button variant="outline" size="sm" onClick={onRetry}>
+          <Button variant="secondary" size="sm" onClick={onRetry}>
             Try again
           </Button>
         </EmptyContent>

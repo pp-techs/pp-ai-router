@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { ClipboardListIcon, EyeIcon } from "lucide-react";
+import { ClipboardListIcon, EyeIcon } from "@pp-techs/bb-ui/icons";
 import { useState, type FormEvent } from "react";
 import { api } from "@/api/client";
 import { qk } from "@/api/queries";
@@ -83,7 +83,7 @@ function AuditRow({
     <TableRow>
       <TableCell className="text-xs whitespace-nowrap">{formatDateTime(log.ts)}</TableCell>
       <TableCell>
-        <span className="inline-flex items-center rounded-2xl bg-muted px-2 py-0.5 font-mono text-xs font-medium">
+        <span className="inline-flex items-center rounded-sm bg-muted px-2 py-0.5 font-mono text-xs font-medium">
           {log.category}
         </span>
       </TableCell>
@@ -135,7 +135,7 @@ function AttemptItem({ attempt }: { attempt: AuditAttempt }) {
     attempt.retry_at && `available again ${formatDateTime(attempt.retry_at)}`,
   ].filter(Boolean);
   return (
-    <li className="space-y-1.5 rounded-2xl bg-muted/50 p-3 text-xs">
+    <li className="space-y-1.5 rounded-md bg-muted p-3 text-xs">
       <div className="flex flex-wrap items-center gap-2">
         <span className="font-mono font-medium break-all">
           {attempt.provider}/{attempt.model}
@@ -213,7 +213,7 @@ export function AuditLogsPage() {
       >
         <form
           onSubmit={apply}
-          className="flex flex-wrap items-end gap-3 border-b border-border bg-muted/30 p-4"
+          className="flex flex-wrap items-end gap-3 border-b border-border p-4"
         >
           <FormField label="Category" className="w-auto min-w-36">
             <OptionSelect
@@ -260,7 +260,7 @@ export function AuditLogsPage() {
           </FormField>
           <Button type="submit">Apply</Button>
           {hasFilter && (
-            <Button type="button" variant="outline" onClick={reset}>
+            <Button type="button" variant="secondary" onClick={reset}>
               Clear
             </Button>
           )}
@@ -313,7 +313,7 @@ export function AuditLogsPage() {
           <span>Showing {rows.length} event(s)</span>
           <div className="flex gap-2">
             <Button
-              variant="outline"
+              variant="secondary"
               size="sm"
               disabled={cursors.length <= 1}
               onClick={() => setCursors((c) => c.slice(0, -1))}
@@ -321,7 +321,7 @@ export function AuditLogsPage() {
               Newer
             </Button>
             <Button
-              variant="outline"
+              variant="secondary"
               size="sm"
               disabled={rows.length < PAGE_SIZE}
               onClick={() => {
@@ -412,7 +412,7 @@ export function AuditLogsPage() {
             {details.rest !== null && (
               <div>
                 <span className="text-xs font-medium text-muted-foreground">Payload Details:</span>
-                <pre className="mt-1 max-h-60 overflow-auto rounded-2xl bg-muted/50 p-2 font-mono text-xs break-all whitespace-pre-wrap">
+                <pre className="mt-1 max-h-60 overflow-auto rounded-md bg-muted p-2 font-mono text-xs break-all whitespace-pre-wrap">
                   {details.rest}
                 </pre>
               </div>

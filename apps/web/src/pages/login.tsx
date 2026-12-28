@@ -1,4 +1,4 @@
-import { ArrowRightIcon, EyeIcon, EyeOffIcon } from "lucide-react";
+import { ArrowRightIcon, EyeIcon, EyeOffIcon } from "@pp-techs/bb-ui/icons";
 import { useState, type FormEvent } from "react";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { api, portalApi } from "@/api/client";
@@ -83,7 +83,6 @@ export function LoginPage() {
           <CardContent>
             <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-4">
               <ToggleGroup
-                variant="outline"
                 className="w-full"
                 aria-label="Sign in with"
                 disabled={busy}

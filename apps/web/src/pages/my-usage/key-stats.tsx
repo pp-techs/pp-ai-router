@@ -1,14 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
 import {
   ActivityIcon,
+  AlertTriangleIcon,
   BrainIcon,
-  CircleDollarSignIcon,
   DatabaseZapIcon,
+  DollarCircleIcon,
   GaugeIcon,
   TimerIcon,
-  TriangleAlertIcon,
-  WholeWordIcon,
-} from "lucide-react";
+  TypeIcon,
+} from "@pp-techs/bb-ui/icons";
 import { portalApi } from "@/api/client";
 import { qk } from "@/api/queries";
 import type { UsageQuery } from "@/api/types";
@@ -48,7 +48,7 @@ export function KeyStats({ range, query }: { range: RangeKey; query: UsageQuery 
       <Stat label="Requests" icon={ActivityIcon} value={formatInt(t.requests)} />
       <Stat
         label="Cost"
-        icon={CircleDollarSignIcon}
+        icon={DollarCircleIcon}
         value={formatUsd(t.cost_usd)}
         hint={
           t.unpriced_requests > 0
@@ -58,7 +58,7 @@ export function KeyStats({ range, query }: { range: RangeKey; query: UsageQuery 
       />
       <Stat
         label="Tokens"
-        icon={WholeWordIcon}
+        icon={TypeIcon}
         value={formatInt(t.input_tokens + t.output_tokens)}
         hint={t ? `${formatInt(t.input_tokens)} in · ${formatInt(t.output_tokens)} out` : undefined}
       />
@@ -71,7 +71,7 @@ export function KeyStats({ range, query }: { range: RangeKey; query: UsageQuery 
       />
       <Stat
         label="Error rate"
-        icon={TriangleAlertIcon}
+        icon={AlertTriangleIcon}
         value={formatPercent(errorRate(t))}
         hint={`${formatInt(t.failed_requests)} of ${formatInt(t.requests)} requests failed`}
       />

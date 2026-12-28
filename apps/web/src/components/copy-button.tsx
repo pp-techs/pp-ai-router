@@ -1,4 +1,4 @@
-import { CheckIcon, CopyIcon } from "lucide-react";
+import { CheckIcon, CopyIcon } from "@pp-techs/bb-ui/icons";
 import { useState } from "react";
 import { Button } from "@pp-techs/bb-ui/components/button";
 import { toast } from "@/lib/toast";
@@ -17,7 +17,7 @@ export function CopyButton({ text, label = "Copy" }: { text: string; label?: str
   }
 
   return (
-    <Button variant="outline" size="sm" onClick={() => void copy()}>
+    <Button variant="secondary" size="sm" onClick={() => void copy()}>
       {copied ? <CheckIcon data-icon="inline-start" /> : <CopyIcon data-icon="inline-start" />}
       {copied ? "Copied" : label}
     </Button>

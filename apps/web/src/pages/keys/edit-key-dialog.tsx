@@ -64,7 +64,7 @@ function EditKeyForm({ apiKey, onDone }: { apiKey: VirtualKey; onDone: (saved: b
       <GroupSelect value={groupId} onChange={setGroupId} />
       <FormError error={save.error} />
       <DialogFooter>
-        <Button type="button" variant="outline" onClick={() => onDone(false)}>
+        <Button type="button" variant="secondary" onClick={() => onDone(false)}>
           Cancel
         </Button>
         <Button type="submit" disabled={save.isPending}>

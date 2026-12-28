@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { LogOutIcon } from "lucide-react";
+import { LogOutIcon } from "@pp-techs/bb-ui/icons";
 import { portalApi } from "@/api/client";
 import { keyAuth } from "@/api/http";
 import { BrandMark } from "@/components/brand";
@@ -46,7 +46,7 @@ export function MyUsagePage() {
           </div>
           <div className="flex items-center gap-2">
             <ThemeToggle />
-            <Button variant="outline" size="sm" onClick={keyAuth.clear}>
+            <Button variant="secondary" size="sm" onClick={keyAuth.clear}>
               <LogOutIcon data-icon="inline-start" />
               Sign out
             </Button>

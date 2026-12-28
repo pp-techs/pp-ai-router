@@ -48,7 +48,7 @@ export function KeyPicker({
         <Button
           type="button"
           size="sm"
-          variant="outline"
+          variant="secondary"
           onClick={() => onChange([...new Set([...selected, ...shown.map((k) => k.id)])])}
         >
           Select shown
@@ -63,7 +63,7 @@ export function KeyPicker({
           Clear
         </Button>
       </div>
-      <ul className="max-h-64 divide-y divide-border overflow-y-auto rounded-2xl border border-border">
+      <ul className="max-h-64 divide-y divide-border overflow-y-auto rounded-md border border-border">
         {shown.length === 0 && <li className="p-3 text-muted-foreground">No keys match.</li>}
         {shown.map((key) => {
           const elsewhere = key.group_id !== null && key.group_id !== groupId;

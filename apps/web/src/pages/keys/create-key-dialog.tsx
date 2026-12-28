@@ -1,5 +1,5 @@
 import { createModal } from "@buiducnhat/better-modal";
-import { PlusIcon } from "lucide-react";
+import { PlusIcon } from "@pp-techs/bb-ui/icons";
 import { useState, type FormEvent } from "react";
 import { api } from "@/api/client";
 import { qk, useAction } from "@/api/queries";
@@ -76,7 +76,7 @@ function CreateKeyForm({ onDone }: { onDone: (key: CreatedKey | null) => void })
           <p className="text-muted-foreground">No limits: this key is unrestricted.</p>
         )}
         {limits.map((draft, i) => (
-          <div key={i} className="grid gap-2 rounded-2xl border border-border bg-muted/40 p-3">
+          <div key={i} className="grid gap-2 rounded-md border border-border p-3">
             <LimitFields
               draft={draft}
               onChange={(patch) => {
@@ -104,7 +104,7 @@ function CreateKeyForm({ onDone }: { onDone: (key: CreatedKey | null) => void })
           <Button
             type="button"
             size="sm"
-            variant="outline"
+            variant="secondary"
             disabled={limits.length >= 20}
             onClick={() => setLimits((l) => [...l, emptyLimitDraft()])}
           >
@@ -116,7 +116,7 @@ function CreateKeyForm({ onDone }: { onDone: (key: CreatedKey | null) => void })
 
       <FormError error={create.error} />
       <DialogFooter>
-        <Button type="button" variant="outline" onClick={() => onDone(null)}>
+        <Button type="button" variant="secondary" onClick={() => onDone(null)}>
           Cancel
         </Button>
         <Button type="submit" disabled={create.isPending}>

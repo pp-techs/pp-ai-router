@@ -1,18 +1,18 @@
 import { Link, useLocation } from "@tanstack/react-router";
 import {
-  ClipboardListIcon,
   ChevronsUpDownIcon,
-  KeyRoundIcon,
-  LayoutDashboardIcon,
+  ClipboardListIcon,
+  DashboardIcon,
+  KeyIcon,
   LogOutIcon,
   NetworkIcon,
   PaintbrushIcon,
   ServerIcon,
-  Settings2Icon,
+  SlidersIcon,
   TrendingUpIcon,
   UserIcon,
-  type LucideIcon,
-} from "lucide-react";
+} from "@pp-techs/bb-ui/icons";
+import type { IconComponent } from "@/lib/icon";
 import { auth } from "@/api/http";
 import { BrandMark } from "@/components/brand";
 import { useOpenSettings } from "@/components/settings/settings-link";
@@ -44,12 +44,12 @@ import {
 const NAV: {
   to: "/" | "/providers" | "/models" | "/keys" | "/usage" | "/audit";
   label: string;
-  icon: LucideIcon;
+  icon: IconComponent;
 }[] = [
-  { to: "/", label: "Overview", icon: LayoutDashboardIcon },
+  { to: "/", label: "Overview", icon: DashboardIcon },
   { to: "/providers", label: "Providers", icon: ServerIcon },
   { to: "/models", label: "Models", icon: NetworkIcon },
-  { to: "/keys", label: "API keys", icon: KeyRoundIcon },
+  { to: "/keys", label: "API keys", icon: KeyIcon },
   { to: "/usage", label: "Usage", icon: TrendingUpIcon },
   { to: "/audit", label: "Audit logs", icon: ClipboardListIcon },
 ];
@@ -86,7 +86,7 @@ function NavSecondary({ className }: { className?: string }) {
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton tooltip="Settings" onClick={() => openSettings()}>
-              <Settings2Icon />
+              <SlidersIcon />
               <span>Settings</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
