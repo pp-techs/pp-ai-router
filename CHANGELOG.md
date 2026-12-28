@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 <!-- `bun run version-packages` adds each release's section from its changesets; edit it in the Version Packages PR. -->
 
+## [0.39.0] — 2026-12-28
+
+A lighter look for the admin UI with bb-ui 0.8: white cards with a fine edge, filled quiet buttons and fields, softer hints, rounder corners, and PP's own icons.
+
 ## [0.38.3] — 2026-12-27
 
 Fix the "Allowed models" chip input saving models you did not enter: typing `gpt-6-mini` no longer adds `gpt-6` on the way when that is a suggestion, and pasting a list keeps the text already typed.
