@@ -1,5 +1,11 @@
 # web
 
+## 0.40.0
+
+### Minor Changes
+
+- 6fd2207: The admin UI takes bb-ui 0.10: new icons in one colour, neutral greys, smaller controls and clearer layers in dark mode.
+
 ## 0.39.0
 
 ### Minor Changes
