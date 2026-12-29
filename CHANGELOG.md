@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 <!-- `bun run version-packages` adds each release's section from its changesets; edit it in the Version Packages PR. -->
 
+## [0.40.0] — 2026-12-29
+
+The admin UI takes bb-ui 0.10: new icons in one colour, neutral greys, smaller controls and clearer layers in dark mode.
+
 ## [0.39.0] — 2026-12-28
 
 A lighter look for the admin UI with bb-ui 0.8: white cards with a fine edge, filled quiet buttons and fields, softer hints, rounder corners, and PP's own icons.
