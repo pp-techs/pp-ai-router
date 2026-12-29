@@ -29,7 +29,7 @@
       "version": "0.39.0",
       "dependencies": {
         "@buiducnhat/better-modal": "^1.0.0",
-        "@pp-techs/bb-ui": "^0.8.0",
+        "@pp-techs/bb-ui": "^0.10.0",
         "@tanstack/react-query": "^5.108.7",
         "@tanstack/react-router": "^1.171.0",
         "ky": "^2.3.0",
@@ -192,6 +192,8 @@
 
     "@hono/node-server": ["@hono/node-server@2.1.11", "", { "peerDependencies": { "hono": "^4 || ^5.0.0-0" } }, "sha512-KzKz9vl4vvr1vgLHamj+g5uonbrj5NwAdO3yzOS6cd2HjALVeOgTgeZOyAzNxejbkfOOPIcvuf/Tg8l1pEFLog=="],
 
+    "@hugeicons/core-free-icons": ["@hugeicons/core-free-icons@4.5.2", "", {}, "sha512-0c7HkO43UsyVca3NNXELOdH0NA0RMe8Wflvp/RZYImwXOHbtk3+CQK0jkOAsjnicxI91fzaYDf1I7CxJxrKfLg=="],
+
     "@isaacs/nonrecursive-glob-match": ["@isaacs/nonrecursive-glob-match@1.1.0", "", {}, "sha512-GPm/Dbvk5RLmhRnxXIa7nTpK0xtl4E0wj0MslsuNiJ1FIROU+2+9lgUC/dgF7Ey4QCWhfEsgxilMRMCdHPfDfw=="],
 
     "@jridgewell/gen-mapping": ["@jridgewell/gen-mapping@0.3.13", "", { "dependencies": { "@jridgewell/sourcemap-codec": "^1.5.0", "@jridgewell/trace-mapping": "^0.3.24" } }, "sha512-2kkt/7niJ6MgEPxF0bYdQ6etZaA+fQvDcLKckhy1yIQOzaoKjBBjSj63/aLVjYE3qhRt5dvM+uUyfCg6UKCBbA=="],
@@ -306,7 +308,7 @@
 
     "@polka/url": ["@polka/url@1.0.0-next.29", "", {}, "sha512-wwQAWhWSuHaag8c4q/KN/vCoeOJYshAIvMQwD4GpSb3OiZklFfvAgmj0VCBBImRpuF/aFgIRzllXlVX93Jevww=="],
 
-    "@pp-techs/bb-ui": ["@pp-techs/bb-ui@0.8.0", "https://npm.pkg.github.com/download/@pp-techs/bb-ui/0.8.0/f05e8559dc01a68f77bc7d816f891864b069a8d9", { "dependencies": { "@base-ui/react": "^1.9.0", "@fontsource-variable/geist": "^5.3.1", "@fontsource-variable/geist-mono": "^5.3.1", "@fontsource-variable/source-serif-4": "^5.2.0", "class-variance-authority": "^0.7.1", "cmdk": "^1.1.1", "cn": "^0.5.2", "embla-carousel-react": "^8.6.0", "input-otp": "^1.5.0", "next-themes": "^0.4.6", "react-day-picker": "^10.0.2", "react-resizable-panels": "^4.27.4", "shadcn": "^4.24.1", "sonner": "^2.0.8", "tw-animate-css": "^1.4.0" }, "peerDependencies": { "react": "^19", "react-dom": "^19", "recharts": "^3", "tailwindcss": "^4" } }, "sha512-03dGjL2WA3pO422PZN8oYtJIeUoDqBgx7yQcgYEumSkybTxO4IqKHt0UA9KCrVegW4YnEyHyhQK9ZlY+XBtYvw=="],
+    "@pp-techs/bb-ui": ["@pp-techs/bb-ui@0.10.0", "https://npm.pkg.github.com/download/@pp-techs/bb-ui/0.10.0/404ed630e0dd36f55e540dfc2eebf7148104566d", { "dependencies": { "@base-ui/react": "^1.9.0", "@fontsource-variable/geist": "^5.3.1", "@fontsource-variable/geist-mono": "^5.3.1", "@fontsource-variable/source-serif-4": "^5.2.0", "@hugeicons/core-free-icons": "4.5.2", "class-variance-authority": "^0.7.1", "cmdk": "^1.1.1", "cn": "^0.5.2", "embla-carousel-react": "^8.6.0", "input-otp": "^1.5.0", "next-themes": "^0.4.6", "react-day-picker": "^10.0.2", "react-resizable-panels": "^4.27.4", "shadcn": "^4.24.1", "sonner": "^2.0.8", "tw-animate-css": "^1.4.0" }, "peerDependencies": { "react": "^19", "react-dom": "^19", "recharts": "^3", "tailwindcss": "^4" } }, "sha512-gfsYOj2YU8Sptm+Z2t3/ZRVSWnsl1binmer+axbVhWtKi8SU4fGPplZdBYwWlN8zh9MmUiOlv+I4GSKwDVmw3Q=="],
 
     "@quansync/fs": ["@quansync/fs@1.1.0", "", { "dependencies": { "quansync": "^1.0.0" } }, "sha512-qAPG/t3HqML1TlN7sY/pTbEjzFVAKsMjNNMGheyDosro+kT4iw2KCUoHcVdmliwWjorm4elZbgNQyU2eD97eDg=="],
 
